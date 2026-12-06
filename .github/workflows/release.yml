@@ -27,5 +27,5 @@ jobs:
             gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" >/dev/null
           fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --generate-notes
+            gh release create "$tag" --verify-tag --notes "Release $tag. See the [full changelog](https://github.com/$GH_REPO/commits/$tag)."
           fi
