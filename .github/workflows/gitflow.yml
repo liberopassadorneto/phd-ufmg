@@ -1,0 +1,31 @@
+name: Gitflow
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+    branches: [develop, master]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  routing:
+    name: Gitflow routing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source branch and release version
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [ "$HEAD_REPO" = "$REPO" ] || { echo 'Branches must belong to this repository'; exit 1; }
+          if [ "$BASE" = develop ]; then
+            [[ "$HEAD" =~ ^feat/.+ ]] || { echo 'develop requires a feat/ branch'; exit 1; }
+          else
+            [[ "$HEAD" =~ ^release/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'master requires release/vMAJOR.MINOR.PATCH'; exit 1; }
+            tag=${HEAD#release/}
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/git/ref/tags/$tag")
+            [ "$code" = 404 ] || { echo "Tag check failed or tag already exists: HTTP $code"; exit 1; }
+          fi
