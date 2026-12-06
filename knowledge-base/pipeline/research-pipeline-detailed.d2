@@ -1,0 +1,199 @@
+# PhD UFMG — GLP-1 / "Canetinhas Emagrecedoras"
+# Scientific pipeline from video retrieval to human and LLM claim classification.
+# D2: https://github.com/d2lang/d2
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 4
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  stage: {
+    shape: rectangle
+    style: {
+      border-radius: 12
+      stroke-width: 2
+      shadow: true
+    }
+  }
+  scientific: {
+    shape: rectangle
+    style: {
+      border-radius: 10
+      stroke-dash: 4
+      stroke-width: 2
+    }
+  }
+  human: {
+    shape: rectangle
+    style: {
+      border-radius: 12
+      stroke-width: 3
+      double-border: true
+    }
+  }
+}
+
+title: |md
+  # Pipeline
+|
+title.shape: rectangle
+title.style.stroke-width: 0
+title.style.shadow: false
+
+scientific_requirements: |md
+  ## Requisitos metodológicos para todas etapas
+  Para **cada etapa** documentar:
+  - racional científico e embasamento teórico;
+  - algoritmo/modelo, versão e parâmetros;
+  - critérios de inclusão/exclusão e tratamento de incerteza;
+  - esquema de **input → processamento → output**;
+  - métricas de qualidade/eficácia e protocolo de validação;
+  - artefatos necessários para reprodutibilidade.
+|
+scientific_requirements.class: scientific
+
+s1: |md
+  ## 1. Busca de vídeos no YouTube
+  **Responsável:** Luiz  
+  **Ferramenta:** YouTube Data API v3 (API oficial)
+
+  **Input**  
+  Queries A/B/C, palavras-chave, strings e parâmetros de busca.
+
+  **Processamento**  
+  Definir a estratégia de construção das queries e justificar por que cada query foi utilizada com base na literatura/metodologia.
+
+  **Output**  
+  Lista de vídeos candidatos + IDs + metadados + quantidade recuperada por query.
+
+  **Avaliação / registro**  
+  Cobertura e rendimento por query, duplicatas, critérios de inclusão/exclusão e reprodutibilidade da busca.
+|
+s1.class: stage
+
+s2: |md
+  ## 2. Filtro determinístico de idioma — PT-BR
+  **Responsável:** Gabriel  
+  **Ferramenta:** yt-dlp + algoritmo determinístico de filtragem
+
+  **Input**  
+  Todos os vídeos candidatos da Etapa 1.
+
+  **Processamento**  
+  Aplicar regras determinísticas, explicitamente documentadas, para classificar o idioma do vídeo.
+
+  **Output estruturado**  
+  **PT-BR** · **INDETERMINADO** · **OUTRO**
+
+  **Avaliação / métricas**  
+  % PT-BR, % indeterminado, % outros idiomas e eficácia do algoritmo frente a uma amostra validada manualmente.
+|
+s2.class: stage
+
+s3: |md
+  ## 3. Filtro semântico de contexto
+  **Responsáveis:** Luiz + Libero  
+  **Método:** LLM / AI com structured output
+
+  **Input**  
+  Vídeos aprovados no filtro de idioma.
+
+  **Processamento**  
+  Determinar se o vídeo pertence ao contexto de “canetinhas emagrecedoras”. Documentar modelo, versão, prompt, parâmetros, racional e base teórica.
+
+  **Output estruturado**  
+  **CONTEXTO** · **FORA_DE_CONTEXTO** · **UNKNOWN**
+
+  **Avaliação / métricas**  
+  Gold set humano + matriz de confusão, accuracy, precision, recall e macro-F1; analisar erros e casos UNKNOWN.
+|
+s3.class: stage
+
+s4: |md
+  ## 4. Transcrição dos vídeos
+  **Responsável:** Amanda  
+  **Ferramenta:** OpenAI Whisper
+
+  **Input**  
+  Áudio dos vídeos da Etapa 3, obtido via yt-dlp.
+
+  **Processamento**  
+  Definir modelo Whisper, versão, parâmetros e protocolo. Justificar cientificamente o Whisper versus legendas automáticas ou transcrições fornecidas no YouTube.
+
+  **Output**  
+  Transcrição normalizada do vídeo (e timestamps, se preservados no protocolo).
+
+  **Avaliação**  
+  Definir protocolo de qualidade da transcrição e métricas apropriadas para uma amostra de referência.
+|
+s4.class: stage
+
+s5: |md
+  ## 5. Claim Extraction
+  **Responsável:** Libero
+
+  **Input**  
+  Transcrições da Etapa 4.
+
+  **Modelos A/B/C**  
+  **A:** baseline com evidência científica / uso em trabalhos acadêmicos  
+  **B:** open-model da comunidade especializado em claim extraction  
+  **C:** modelo customizado para o domínio GLP-1, com treinamento/fine-tuning
+
+  **Processamento**  
+  Documentar base model, versão, prompt, parâmetros, fine-tuning e dados de treinamento quando aplicável.
+
+  **Output**  
+  Claims atômicos e decontextualizados, vinculados à transcrição de origem.
+
+  **Avaliação**  
+  FEVERFact (**Atomicity, Faithfulness, Fluency, Focus, Coverage, F_fact, Redundancy**) + Claimify (**Entailment, Element Coverage, Decontextualization**) + validação humana; comparar A vs B vs C.
+|
+s5.class: stage
+
+s6: |md
+  ## 6. Claim Classification — Human + LLM
+  **Responsável:** Libero  
+  **Ferramenta:** Labelbox / plataforma de anotação
+
+  **Input**  
+  Claims extraídos na Etapa 5.
+
+  **Processamento**  
+  Human Classification: especialistas da área da saúde anotam os claims segundo guidelines explícitas. Definir taxonomia de classes, estratégia de amostragem/randomização, número de anotadores, treinamento dos anotadores e adjudicação de conflitos.
+
+  LLM Classification: utilizar a classificação humana como referência para classificação automatizada. Modelo e protocolo a definir.
+
+  **Output**  
+  Dataset de claims rotulados por humanos + metadados de anotação + classificações por LLM identificadas separadamente.  
+  **Classes finais:** a definir a partir da revisão metodológica.
+
+  **Avaliação**  
+  Concordância interavaliadores (ex.: κ/α conforme o desenho), distribuição das classes, taxa de discordância e resultado após adjudicação. Avaliar a classificação por LLM em relação à referência humana; protocolo a definir.
+|
+s6.class: human
+
+final_dataset: |md
+  ## Dataset final para análise / treinamento / avaliação
+  Vídeos selecionados + metadados + transcrições + claims + rótulos humanos + classificações por LLM + proveniência completa.
+|
+final_dataset.shape: stored_data
+final_dataset.style.multiple: true
+
+# Main scientific flow
+title -> scientific_requirements: protocolo científico
+scientific_requirements -> s1: documentação metodológica {
+  style.stroke-dash: 4
+}
+s1 -> s2: vídeos candidatos + metadados
+s2 -> s3: vídeos PT-BR
+s3 -> s4: vídeos no contexto
+s4 -> s5: transcrições
+s5 -> s6: claims extraídos
+s6 -> final_dataset: claims classificados
