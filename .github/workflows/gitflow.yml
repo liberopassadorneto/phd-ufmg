@@ -2,7 +2,7 @@ name: Gitflow
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
-    branches: [develop, master]
+    branches: [develop, master, "release/**"]
 permissions:
   contents: read
   pull-requests: read
@@ -23,6 +23,8 @@ jobs:
           [ "$HEAD_REPO" = "$REPO" ] || { echo 'Branches must belong to this repository'; exit 1; }
           if [ "$BASE" = develop ]; then
             [[ "$HEAD" =~ ^feat/.+ ]] || { echo 'develop requires a feat/ branch'; exit 1; }
+          elif [ "$BASE" != master ]; then
+            [ "$HEAD" = develop ] || { echo "release requires develop as source"; exit 1; }
           else
             [[ "$HEAD" =~ ^release/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'master requires release/vMAJOR.MINOR.PATCH'; exit 1; }
             tag=${HEAD#release/}
