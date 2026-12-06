@@ -6,23 +6,16 @@ O modelo mais leve (tiny) já é suficiente para essa tarefa.
 """
 import pandas as pd
 import whisper
-import re   
 from config import LIMIAR_CONFIANCA_IDIOMA, MODELO_IDIOMA, PASTA_AUDIOS
 
-MARCADORES_MUSICA = {"música", "musica", "music", "aplausos", "applause"}
 
-def analisar_inicio(caminho_audio, model):
-    """Idioma, confiança e texto dos primeiros 30s."""
-    audio = whisper.pad_or_trim(whisper.load_audio(caminho_audio))  
+def detectar_idioma(caminho_audio, model):
+    audio = whisper.load_audio(caminho_audio)
+    audio = whisper.pad_or_trim(audio)  # pega só 30s
     mel = whisper.log_mel_spectrogram(audio, n_mels=model.dims.n_mels).to(model.device)
     _, probs = model.detect_language(mel)
     idioma = max(probs, key=probs.get)
-    opcoes = whisper.DecodingOptions(
-        language=idioma, without_timestamps=True,
-        fp16=(model.device.type == "cuda"),
-    )
-    texto = whisper.decode(model, mel, opcoes).text
-    return idioma, probs[idioma], texto
+    return idioma, probs[idioma]
 
 
 def detectar_todos(audios_ids, pasta_audios=PASTA_AUDIOS):
@@ -32,7 +25,7 @@ def detectar_todos(audios_ids, pasta_audios=PASTA_AUDIOS):
     resultados = []
     for audio_id in audios_ids:
         print(f"Processando {audio_id}...")
-        idioma, confianca = analisar_inicio(f"{pasta_audios}/{audio_id}.mp3", model)
+        idioma, confianca = detectar_idioma(f"{pasta_audios}/{audio_id}.mp3", model)
         print(idioma, confianca)
         resultados.append({
             "audio_id": audio_id,
@@ -42,10 +35,6 @@ def detectar_todos(audios_ids, pasta_audios=PASTA_AUDIOS):
 
     return pd.DataFrame(resultados)
 
-def so_musica(texto):
-    """True se o texto for só marcadores como '[Música]' ou '♪ Música ♪'."""
-    palavras = re.sub(r"[^\w\s]", " ", texto.lower()).split()
-    return bool(palavras) and all(p in MARCADORES_MUSICA for p in palavras)
 
 # Os n áudios com menor confiança 
 def piores_confiancas(df_idiomas, n=20):
