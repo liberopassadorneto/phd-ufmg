@@ -62,5 +62,59 @@ def registrar_transcricao(conn, video_id, model_version, segundos,
                  s3_bucket, bucket_key, size_bytes)
             VALUES (%s, 'txt', %s, %s, %s, %s, %s)
             ON CONFLICT (video_id) DO NOTHING
+            RETURNING id
         """, (video_id, model_version, segundos, bucket, bucket_key, size_bytes))
+        row = cur.fetchone()
+        if row is None:
+            raise ValueError(f"Transcript already exists for video {video_id}")
+        transcript_id = row[0]
+        cur.execute("""
+            INSERT INTO phd_pipeline.whisper_drive_upload_queue (transcript_id)
+            VALUES (%s)
+        """, (transcript_id,))
+    conn.commit()
+    return transcript_id
+
+
+def pending_drive_uploads(conn):
+    """Return queued S3 transcripts awaiting their Google Drive copy."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT t.id, v.youtube_video_id, t.s3_bucket, t.bucket_key
+            FROM phd_pipeline.whisper_drive_upload_queue q
+            JOIN phd_pipeline.whisper_transcript t ON t.id = q.transcript_id
+            JOIN phd_pipeline.video v ON v.id = t.video_id
+            ORDER BY q.created_at, t.id
+        """)
+        return cur.fetchall()
+
+
+def complete_drive_upload(conn, transcript_id, drive_path):
+    """Save the Drive location and remove the pending upload atomically.
+
+    Args:
+        conn: PostgreSQL connection used to update the transcript.
+        transcript_id: Database identifier of the transcript.
+        drive_path: Full rclone path of the uploaded file.
+
+    Raises:
+        LookupError: The transcript no longer exists.
+    """
+    with conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO phd_pipeline.drive_file (drive_path) VALUES (%s)
+            ON CONFLICT (drive_path) DO UPDATE SET drive_path = EXCLUDED.drive_path
+            RETURNING id
+        """, (drive_path,))
+        drive_file_id = cur.fetchone()[0]
+        cur.execute("""
+            UPDATE phd_pipeline.whisper_transcript SET drive_file_id = %s
+            WHERE id = %s
+        """, (drive_file_id, transcript_id))
+        if cur.rowcount != 1:
+            raise LookupError(f"Transcript {transcript_id} no longer exists")
+        cur.execute("""
+            DELETE FROM phd_pipeline.whisper_drive_upload_queue
+            WHERE transcript_id = %s
+        """, (transcript_id,))
     conn.commit()
