@@ -14,6 +14,26 @@ import time
 import requests
 from storage_sync import StorageSyncManager, TranscriptRecord
 
+# Espera antes de reativar um worker bloqueado (cookie/sessao ou IP)
+BLOCK_COOLDOWN_SECONDS = 90 * 60
+# Arquivo-sinal criado pelo bot do Telegram (/stop) para pedir parada segura
+STOP_FILE = os.path.abspath("STOP_EXTRACTION")
+
+
+def stop_requested():
+    """Indica se o /stop foi acionado pelo Telegram."""
+    return os.path.exists(STOP_FILE)
+
+
+def interruptible_sleep(seconds):
+    """Espera em blocos curtos e retorna True se o stop for solicitado no meio."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if stop_requested():
+            return True
+        time.sleep(min(10, max(0, deadline - time.time())))
+    return stop_requested()
+
 
 def load_configuration(conf_path):
     """Lê e valida o arquivo de configuração .conf."""
@@ -96,7 +116,7 @@ def load_and_filter_csv(csv_path, synced_ids: set[str], skip_ids=frozenset()):
     original_total = len(rows)
     print(
         f"[INIT] Total CSV: {original_total} | Ja sincronizados no DB:"
-        f" {already_processed} | Pulados (lista de exclusao): {skipped_429} |"
+        f" {already_processed} | Pulados (fora do idioma pt): {skipped_429} |"
         f" Pendentes: {len(pending_rows)}"
     )
 
@@ -175,7 +195,7 @@ def persist_and_cleanup_video(
 ) -> None:
     """
     1. Envia dados brutos do vídeo para o bucket S3.
-    2. Registra metadados consolidados na tabela phd_pipeline.transcript no Postgres.
+    2. Registra metadados consolidados na tabela phd_pipeline.extraction no Postgres.
     3. Exclui a pasta local de dados brutos do vídeo.
     """
     video_folder = os.path.join(abs_output_dir, str(video_id))
@@ -198,22 +218,31 @@ def persist_and_cleanup_video(
         flush=True,
     )
 
-    modality_str = resolve_downloaded_modality_label(download_opts)
+    # Legenda só conta se o arquivo existe: o downloader pode não achar legenda em pt
+    # original (manual ou automática) e baixar o restante sem ela
+    subtitle_names = [
+        a["filename"].lower()
+        for a in uploaded_assets
+        if a["filename"].lower().endswith((".srt", ".vtt"))
+    ]
+    has_manual_sub = any(name.startswith("manual_") for name in subtitle_names)
+    source_type = (
+        "YOUTUBE_MANUAL"
+        if has_manual_sub
+        else "YOUTUBE_AUTOMATIC" if subtitle_names else None
+    )
+
+    modality_str = resolve_downloaded_modality_label(
+        {**download_opts, "subtitles": download_opts.get("subtitles") and bool(subtitle_names)}
+    )
     total_size_bytes = sum(a["size_bytes"] for a in uploaded_assets)
     bucket_prefix_key = f"data/{video_id}"
-
-    has_manual_sub = any(
-        a["filename"].lower().startswith("manual_")
-        and a["filename"].lower().endswith((".srt", ".vtt"))
-        for a in uploaded_assets
-    )
-    source_type = "YOUTUBE_MANUAL" if has_manual_sub else "YOUTUBE_AUTOMATIC"
 
     # Etapa 2: Registro único consolidado no Postgres
     record = TranscriptRecord(
         youtube_video_id=str(video_id),
         source_type=source_type,
-        language_code="pt",
+        language_code="pt" if source_type else None,
         file_format=modality_str,
         s3_bucket=uploaded_assets[0]["s3_bucket"],
         bucket_key=bucket_prefix_key,
@@ -229,6 +258,48 @@ def persist_and_cleanup_video(
 
     # Etapa 3: Exclusão dos dados brutos locais
     shutil.rmtree(video_folder, ignore_errors=True)
+
+
+def run_downloader_with_block_retry(
+    cmd, work_dir, profile_id, video_id, cookie_name, bot_token, chat_id
+):
+    """
+    Roda o downloader. Em bloqueio (sessao ou IP), espera BLOCK_COOLDOWN_SECONDS
+    e tenta o mesmo video de novo. Retorna (proc, saida, interrompido, bloqueios).
+    """
+    blocks = 0
+    while True:
+        proc = subprocess.run(cmd, cwd=work_dir, capture_output=True, text=True)
+        combined_output = f"{proc.stdout}\n{proc.stderr}"
+        lowered = combined_output.lower()
+
+        if proc.returncode == 3:
+            reason = "Rate-limit de sessao do cookie"
+        elif proc.returncode == 1 and (
+            "bloqueio/rate-limit detectado" in lowered
+            or "falha critica" in lowered
+        ):
+            reason = "Bloqueio de IP/bot"
+        else:
+            return proc, combined_output, False, blocks
+
+        blocks += 1
+        wait_min = BLOCK_COOLDOWN_SECONDS // 60
+        print(
+            f">> [PERFIL {profile_id}] [{video_id}] [BLOQUEIO] {reason}."
+            f" Worker em espera por {wait_min} min.",
+            flush=True,
+        )
+        send_telegram_message(
+            f"*{reason} (Perfil {profile_id})*\n"
+            f"- Cookie: `{cookie_name}`\n"
+            f"- Video: `{video_id}`\n"
+            f"- Acao: worker em espera, volta em {wait_min} min.",
+            bot_token,
+            chat_id,
+        )
+        if interruptible_sleep(BLOCK_COOLDOWN_SECONDS):
+            return proc, combined_output, True, blocks
 
 
 def worker_process(
@@ -279,14 +350,18 @@ def worker_process(
 
         pending_videos = rows.copy()
         extracted_videos = 0
-        block_detected = False
-        session_blocked = False
+        block_count = 0
+        stopped = False
         rate_limited_ids = []
         foreign_ids = []
+        undetermined_ids = []
         cookie_name = os.path.basename(cookie_path)
         abs_output_dir = os.path.abspath(output_dir)
 
         for idx, row in enumerate(rows, start=1):
+            if stop_requested():
+                stopped = True
+                break
             time.sleep(random.uniform(2, 6))  # pequena pausa para não dar merda
             video_id = row.get("Video_id") or row.get("video_id")
             if not video_id:
@@ -307,14 +382,15 @@ def worker_process(
                 raw_proxies=raw_proxies,
             )
 
-            proc = subprocess.run(
-                cmd,
-                cwd=work_dir,
-                capture_output=True,
-                text=True,
+            proc, combined_output, stopped, blocks = (
+                run_downloader_with_block_retry(
+                    cmd, work_dir, profile_id, video_id, cookie_name,
+                    bot_token, chat_id,
+                )
             )
-
-            combined_output = f"{proc.stdout}\n{proc.stderr}"
+            block_count += blocks
+            if stopped:
+                break
 
             # Filtra apenas eventos relevantes de rede/bloqueio emitidos pelo downloader
             for line in combined_output.splitlines():
@@ -382,47 +458,23 @@ def worker_process(
                 if row in pending_videos:
                     pending_videos.remove(row)
                 continue
-            elif proc.returncode == 5:
+            elif proc.returncode == 7:
                 print(
-                    f">> [PERFIL {profile_id}] [{video_id}] [PULADO] Erro 429, ID sera registrado no txt de 429.",
+                    f">> [PERFIL {profile_id}] [{video_id}] [PULADO] Idioma indeterminado.",
                     flush=True,
                 )
-                rate_limited_ids.append(str(video_id).strip())
+                undetermined_ids.append(str(video_id).strip())
                 if row in pending_videos:
                     pending_videos.remove(row)
                 continue
-            elif proc.returncode == 3:
-                session_blocked = True
+            elif proc.returncode == 5:
                 print(
-                    f">> [PERFIL {profile_id}] [{video_id}] [COOKIE BLOQUEADO]"
-                    f" Rate-limit de sessao do YouTube (cookie '{cookie_name}')."
-                    " Worker encerrado.",
+                    f">> [PERFIL {profile_id}] [{video_id}] [429] ID registrado no txt de 429; segue pendente para retentativa.",
                     flush=True,
                 )
-                session_msg = (
-                    f"*Cookie com Rate-limit de Sessao (Perfil {profile_id})*\n"
-                    f"- Cookie: `{cookie_name}`\n"
-                    f"- Video: `{video_id}`\n"
-                    "- Causa: sessao limitada pelo YouTube (ate ~1h); nao e"
-                    " bloqueio de IP.\n"
-                    "- Acao: Worker encerrado preventivamente."
-                )
-                send_telegram_message(session_msg, bot_token, chat_id)
-                break
-            else:
-                if (
-                    "bloqueio/rate-limit detectado" in combined_output.lower()
-                    or "falha critica" in combined_output.lower()
-                ):
-                    block_detected = True
-                    block_msg = (
-                        f"*Bloqueio Detectado (Perfil {profile_id})*\n"
-                        f"- Cookie: `{cookie_name}`\n"
-                        f"- Video: `{video_id}`\n"
-                        "- Acao: Worker encerrado preventivamente."
-                    )
-                    send_telegram_message(block_msg, bot_token, chat_id)
-                    break
+                # só registra para observação: o vídeo continua em pending_videos
+                rate_limited_ids.append(str(video_id).strip())
+                continue
 
         total_time = time.time() - start_time
         formatted_time = str(timedelta(seconds=int(total_time)))
@@ -432,12 +484,7 @@ def worker_process(
             "relatorios", f"relatorio_perfil_{profile_id}.txt"
         )
 
-        if session_blocked:
-            status_label = "BLOQUEADO (Cookie/Sessao)"
-        elif block_detected:
-            status_label = "BLOQUEADO (Bot Block)"
-        else:
-            status_label = "CONCLUIDO"
+        status_label = "INTERROMPIDO (/stop)" if stopped else "CONCLUIDO"
 
         report_content = (
             f"========================================\n"
@@ -449,6 +496,8 @@ def worker_process(
             f"Videos Pendentes/Restantes: {len(pending_videos)}\n"
             f"Videos com erro 429: {len(rate_limited_ids)}\n"
             f"Videos fora do idioma pt: {len(foreign_ids)}\n"
+            f"Videos com idioma indeterminado: {len(undetermined_ids)}\n"
+            f"Bloqueios (espera de {BLOCK_COOLDOWN_SECONDS // 60} min): {block_count}\n"
             f"Status Final: {status_label}\n"
             f"Tempo de Execucao: {formatted_time}\n"
             f"========================================\n"
@@ -462,6 +511,7 @@ def worker_process(
             f"*Cookie:* `{cookie_name}`\n"
             f"*Sincronizados (S3 + DB):* {extracted_videos}/{len(rows)}\n"
             f"*Pendentes:* {len(pending_videos)}\n"
+            f"*Bloqueios:* {block_count}\n"
             f"*Tempo:* {formatted_time}\n"
             f"*Status:* {status_label}"
         )
@@ -473,7 +523,9 @@ def worker_process(
             "pending": pending_videos,
             "rate_limited": rate_limited_ids,
             "foreign": foreign_ids,
-            "blocked": block_detected or session_blocked,
+            "undetermined": undetermined_ids,
+            "blocked": block_count > 0,
+            "stopped": stopped,
             "time": total_time,
             "fieldnames": headers,
         }
@@ -544,6 +596,10 @@ def main():
 
     global_start = time.time()
 
+    # remove sinal de parada de execucoes anteriores
+    if os.path.exists(STOP_FILE):
+        os.remove(STOP_FILE)
+
     cookie_files = sorted(glob.glob(os.path.join(cookies_dir, "*.txt")))
     if not cookie_files:
         print(
@@ -560,14 +616,21 @@ def main():
     synced_ids = root_sync.get_already_synced_youtube_ids()
 
     ids_429_path = config.get("DEFAULT", "ids_429", fallback="ids_429.txt")
-    known_429_ids = load_id_file(ids_429_path)
-    print(f"[INIT] IDs com 429 conhecidos em '{ids_429_path}': {len(known_429_ids)}")
 
     ids_foreign_path = config.get("DEFAULT", "ids_foreign", fallback="ids_foreign.txt")
     known_foreign_ids = load_id_file(ids_foreign_path)
     print(
         f"[INIT] IDs fora do idioma pt conhecidos em '{ids_foreign_path}':"
         f" {len(known_foreign_ids)}"
+    )
+    # indeterminados ficam em arquivo próprio: apague o ID de lá para tentar de novo
+    ids_undetermined_path = config.get(
+        "DEFAULT", "ids_undetermined", fallback="ids_undetermined.txt"
+    )
+    known_undetermined_ids = load_id_file(ids_undetermined_path)
+    print(
+        f"[INIT] IDs com idioma indeterminado em '{ids_undetermined_path}':"
+        f" {len(known_undetermined_ids)}"
     )
 
     (
@@ -577,7 +640,7 @@ def main():
         original_total,
         already_processed,
     ) = load_and_filter_csv(
-        target_csv, synced_ids, known_429_ids | known_foreign_ids
+        target_csv, synced_ids, known_foreign_ids | known_undetermined_ids
     )
 
     if not pending_records:
@@ -656,14 +719,18 @@ def main():
     all_unextracted = []
     new_429_ids = []
     new_foreign_ids = []
+    new_undetermined_ids = []
     total_extracted = 0
     total_blocks = 0
+    stopped_by_user = False
 
     for res in results:
+        stopped_by_user = stopped_by_user or res["stopped"]
         total_extracted += res["extracted"]
         all_unextracted.extend(res["pending"])
         new_429_ids.extend(res["rate_limited"])
         new_foreign_ids.extend(res["foreign"])
+        new_undetermined_ids.extend(res["undetermined"])
         if res["blocked"]:
             total_blocks += 1
 
@@ -673,6 +740,11 @@ def main():
     print(
         f"[IDIOMA] {added_foreign} novo(s) ID(s) adicionado(s) a"
         f" '{ids_foreign_path}'."
+    )
+    added_undetermined = append_id_file(ids_undetermined_path, new_undetermined_ids)
+    print(
+        f"[IDIOMA] {added_undetermined} novo(s) ID(s) indeterminado(s) adicionado(s) a"
+        f" '{ids_undetermined_path}'."
     )
 
     final_pending_csv = "csv_not_extracted_final.csv"
@@ -706,6 +778,7 @@ def main():
         f"Total de videos que ainda faltam: {len(all_unextracted)}\n"
         f"Novos IDs com erro 429 registrados: {added_429}\n"
         f"Novos IDs fora do idioma pt registrados: {added_foreign}\n"
+        f"Novos IDs com idioma indeterminado registrados: {added_undetermined}\n"
         f"Contas/Cookies que sofreram bloqueio: {total_blocks}\n"
         f"Tempo total decorrido: {overall_total_time}\n"
         f"========================================\n"
@@ -720,11 +793,11 @@ def main():
         os.remove(filtered_csv_path)
 
     final_msg = (
-        f"*EXECUCAO PARALELA FINALIZADA*\n\n"
+        f"*{'EXECUCAO INTERROMPIDA (/stop)' if stopped_by_user else 'EXECUCAO PARALELA FINALIZADA'}*\n\n"
         f"*Modulos:* `{', '.join(active_modules)}`\n"
         f"*Total Sincronizados Nesta Sessao:* {total_extracted}\n"
         f"*Ainda Pendentes:* {len(all_unextracted)}\n"
-        f"*Contas Bloqueadas:* {total_blocks}/{num_cookies}\n"
+        f"*Contas que sofreram bloqueio:* {total_blocks}/{num_cookies}\n"
         f"*Tempo Total:* {overall_total_time}\n\n"
         "Os relatorios individuais e o resumo geral foram salvos na pasta"
         f" `{final_reports_dir}/`.\n"

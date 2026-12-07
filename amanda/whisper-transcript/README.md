@@ -44,3 +44,21 @@ python main.py
 
 - Para refazer uma transcrição, apague o `.jsonl` correspondente (ou a linha do áudio).
 - WER/CER muito altos (ex.: 35) costumam vir de áudios com música/sem fala, em que um modelo gera quase nada e o outro alucina texto. Veja `piores_casos` e a detecção de idioma antes de interpretar as médias; a mediana é mais robusta que a média.
+
+## S3 and Google Drive storage
+
+`src/main_s3.py` reads audio from S3 and writes each new transcript to
+`youtube-transcripts/whisper/<youtube_id>.txt` before copying it to Google
+Drive. The `whisper_transcript` record retains both the S3 location and the
+associated `drive_file` location.
+
+Before running the pipeline, apply the database migrations and configure `rclone`
+with access to Google Drive. `DRIVE_OUTPUT_DESTINATION` defaults to
+`phd-drive:phd-ufmg`; transcript copies are stored under
+`amanda/whisper-transcript/transcricoes/<youtube_id>.txt` within that remote.
+The existing database and S3 credentials and SSH tunnel remain necessary.
+
+If a Drive upload fails, the S3 transcript and a database queue entry remain
+available. The next run retries queued uploads directly from S3 before processing
+new audio. A transcript is reported as complete only after its Drive location
+has been saved. Existing transcript records are not added to the upload queue.

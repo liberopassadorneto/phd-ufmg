@@ -7,9 +7,12 @@ from collections import Counter
 from importlib.metadata import version
 import torch
 import whisper
-from config import MODELO_MEDIUM
-from db import conectar, registrar_transcricao, videos_pendentes
-from s3_audios import BUCKET_AUDIOS, cliente_s3, achar_mp3
+import db
+import drive_upload
+from config import MODELO_IDIOMA, MODELO_MEDIUM
+from db import conectar, descartar_video, registrar_transcricao, videos_pendentes
+from idioma import analisar_inicio, so_musica
+from s3_audios import BUCKET_AUDIOS, cliente_s3, iter_mp3, achar_mp3
 from transcricao import (
     obter_duracao_audio,
     transcrever_whisper,
@@ -28,6 +31,16 @@ def main():
     s3 = cliente_s3()
     conn = conectar()
     os.makedirs(PASTA_TEMP, exist_ok=True)
+
+    for transcript_id, youtube_id, bucket, key in db.pending_drive_uploads(conn):
+        try:
+            drive_upload.upload_transcript(
+                conn, s3, transcript_id, youtube_id, bucket, key
+            )
+            print(f"{youtube_id}: pending Google Drive upload completed")
+        except Exception as error:
+            conn.rollback()
+            print(f"{youtube_id}: Google Drive upload remains pending: {error}")
 
     pendentes = videos_pendentes(conn)
 
@@ -66,8 +79,14 @@ def main():
                 bucket_key = f"{PREFIXO_TRANSCRICOES}{youtube_id}.txt"
                 s3.put_object(Bucket=BUCKET_TRANSCRICOES, Key=bucket_key,
                               Body=corpo, ContentType="text/plain; charset=utf-8")
-                registrar_transcricao(conn, video_id, MODEL_VERSION, round(tempo, 2),
-                                      BUCKET_TRANSCRICOES, bucket_key, len(corpo))
+                transcript_id = registrar_transcricao(
+                    conn, video_id, MODEL_VERSION, round(tempo, 2),
+                    BUCKET_TRANSCRICOES, bucket_key, len(corpo)
+                )
+                drive_upload.upload_transcript(
+                    conn, s3, transcript_id, youtube_id,
+                    BUCKET_TRANSCRICOES, bucket_key
+                )
                 resumo["transcrito"] += 1
                 analisados += 1
                 print(f"{youtube_id}: {tempo:.1f}s para {duracao:.1f}s de áudio.\n\n Salvo!!!")
