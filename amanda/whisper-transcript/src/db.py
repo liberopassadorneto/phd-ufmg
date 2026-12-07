@@ -20,14 +20,23 @@ def videos_pendentes(conn):
             FROM phd_pipeline.video v
             LEFT JOIN phd_pipeline.whisper_transcript t ON t.video_id = v.id
             LEFT JOIN LATERAL (
-                SELECT id, language_prefilter_decision, default_language, duration_seconds
+                SELECT id, language_prefilter_decision, default_language,
+                       duration_seconds, has_query_in_metadata
                 FROM phd_pipeline.video_metadata_snapshot
                 WHERE video_id = v.id
                 ORDER BY observed_at DESC
                 LIMIT 1
             ) s ON true
-            WHERE t.id IS NULL AND s.duration_seconds > 0
-            
+            WHERE t.id IS NULL
+              AND s.duration_seconds > 0
+              AND s.language_prefilter_decision::text = 'KEEP'
+              AND s.has_query_in_metadata IS TRUE
+              AND EXISTS (
+                  SELECT 1
+                  FROM phd_pipeline.extraction e
+                  WHERE e.video_id = v.id
+              )
+            ORDER BY s.duration_seconds ASC NULLS LAST, v.id
         """)
         # ORDER BY s.duration_seconds ASC NULLS LAST, v.id
         return {yt: (vid, snap, dec, lang)
