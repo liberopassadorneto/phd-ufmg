@@ -1,0 +1,31 @@
+name: Publish release
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [master]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD: ${{ github.head_ref }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -eu
+          [[ "$HEAD" =~ ^release/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Invalid release branch'; exit 1; }
+          tag=${HEAD#release/}
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > /tmp/release-ref.json 2>/dev/null; then
+            existing=$(jq -r '.object.sha' /tmp/release-ref.json)
+            [ "$existing" = "$SHA" ] || { echo 'Tag points to another commit'; exit 1; }
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" >/dev/null
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --generate-notes
+          fi

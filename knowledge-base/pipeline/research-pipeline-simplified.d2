@@ -1,0 +1,73 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 4
+    pad: 32
+  }
+}
+
+direction: down
+
+title: |md
+  # PhD UFMG — Pipeline simplificada
+  **Somente etapas, input e output**
+|
+title.shape: rectangle
+title.style.stroke-width: 0
+title.style.shadow: false
+
+step1: |md
+  ## 1. Busca de vídeos no YouTube
+  **Input:** queries, palavras-chave e parâmetros da API
+
+  **Output:** vídeos candidatos + metadados
+|
+step1.shape: rectangle
+
+step2: |md
+  ## 2. Filtro de idioma (PT-BR)
+  **Input:** vídeos candidatos da etapa 1
+
+  **Output:** vídeos classificados em PT-BR / indeterminado / outro
+|
+step2.shape: rectangle
+
+step3: |md
+  ## 3. Filtro de contexto
+  **Input:** vídeos PT-BR
+
+  **Output:** CONTEXTO / FORA_DE_CONTEXTO / UNKNOWN
+|
+step3.shape: rectangle
+
+step4: |md
+  ## 4. Transcrição dos vídeos
+  **Input:** áudio dos vídeos em contexto
+
+  **Output:** transcrição dos vídeos
+|
+step4.shape: rectangle
+
+step5: |md
+  ## 5. Claim Extraction
+  **Input:** transcrições
+
+  **Output:** claims extraídos
+|
+step5.shape: rectangle
+
+step6: |md
+  ## 6. Claim Classification — Human + LLM
+  **Input:** claims extraídos
+
+  **Processamento:** classificação humana como referência para a classificação por LLM
+
+  **Output:** claims classificados / dataset rotulado
+|
+step6.shape: rectangle
+
+step1 -> step2: vídeos candidatos + metadados
+step2 -> step3: vídeos PT-BR
+step3 -> step4: vídeos em contexto
+step4 -> step5: transcrições
+step5 -> step6: claims extraídos
