@@ -203,8 +203,13 @@ def download_media(
     download_thumbnail=True,
     output_dir="output",
     cookies_dir=".",
+    filter_language=True,
 ):
-    """Baixa seletivamente áudio, legendas, thumbnail e/ou vídeo base conforme parâmetros."""
+    """Baixa seletivamente áudio, legendas, thumbnail e/ou vídeo base conforme parâmetros.
+
+    Com filter_language=False, vídeos de qualquer idioma são baixados (a legenda
+    continua sendo apenas a original em pt, quando existir).
+    """
     url = f"https://www.youtube.com/watch?v={video_id}"
     base_dir = setup_video_directories(
         video_id, output_dir, create_frames_dir=download_frames
@@ -232,10 +237,11 @@ def download_media(
         info = ydl.extract_info(url, download=False)
 
     verdict, language, pt_orig_key = resolve_language(info)
-    if verdict == "foreign":
-        raise ForeignLanguageError(f"idioma {language}")
-    if verdict != "pt":
-        raise UndeterminedLanguageError(f"idioma {verdict}")
+    if filter_language:
+        if verdict == "foreign":
+            raise ForeignLanguageError(f"idioma {language}")
+        if verdict != "pt":
+            raise UndeterminedLanguageError(f"idioma {verdict}")
 
     def run_phase(options):
         """Executa uma etapa do yt-dlp sobre o info já extraído (sem nova extração)."""
@@ -339,6 +345,7 @@ def process_video(
     cookies_dir=".",
     use_proxies=False,
     proxy_list=None,
+    filter_language=True,
 ):
     """Função orquestradora que retorna 'SUCCESS', 'UNAVAILABLE', 'AGE_RESTRICTED',
     'FOREIGN_LANGUAGE', 'LANGUAGE_UNDETERMINED', 'RATE_LIMIT_429', 'BOT_BLOCK', 'SESSION_BLOCK' ou 'ERROR'."""
@@ -368,6 +375,7 @@ def process_video(
                 download_thumbnail=download_thumbnail,
                 output_dir=output_dir,
                 cookies_dir=cookies_dir,
+                filter_language=filter_language,
             )
             if download_frames:
                 extract_frames(video_id, output_dir)
@@ -528,6 +536,13 @@ if __name__ == "__main__":
         help="Download video thumbnail",
     )
 
+    parser.add_argument(
+        "--no-language-filter",
+        dest="filter_language",
+        action="store_false",
+        help="Download videos in any language (default: only Portuguese)",
+    )
+
     # Flags de rede / proxy
     parser.add_argument(
         "--use-proxies",
@@ -571,6 +586,7 @@ if __name__ == "__main__":
         cookies_dir=args.cookies_dir,
         use_proxies=args.use_proxies,
         proxy_list=proxy_list,
+        filter_language=args.filter_language,
     )
 
     if status == "UNAVAILABLE":

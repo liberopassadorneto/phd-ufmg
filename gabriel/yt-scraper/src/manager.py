@@ -1,7 +1,7 @@
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 import configparser
 import csv
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta
 import glob
 import math
@@ -11,7 +11,9 @@ import shutil
 import subprocess
 import sys
 import time
+
 import requests
+
 from storage_sync import StorageSyncManager, TranscriptRecord
 
 # Espera antes de reativar um worker bloqueado (cookie/sessao ou IP)
@@ -143,6 +145,7 @@ def build_downloader_cli_args(
     download_opts: dict,
     use_proxies: bool = False,
     raw_proxies: str = "",
+    filter_language: bool = True,
 ) -> list[str]:
     """Monta o comando CLI com os argumentos modulares e proxies para o video_downloader.py."""
     cmd = [
@@ -163,6 +166,8 @@ def build_downloader_cli_args(
         cmd.append("--frames")
     if download_opts.get("thumbnail"):
         cmd.append("--thumbnail")
+    if not filter_language:
+        cmd.append("--no-language-filter")
     if use_proxies and raw_proxies:
         cmd.append("--use-proxies")
         cmd.extend(["--proxies", raw_proxies])
@@ -314,6 +319,7 @@ def worker_process(
     s3_config,
     bot_token,
     chat_id,
+    filter_language=True,
 ):
     """Executado isoladamente em paralelo para cada cookie."""
     start_time = time.time()
@@ -380,6 +386,7 @@ def worker_process(
                 download_opts=download_opts,
                 use_proxies=use_proxies,
                 raw_proxies=raw_proxies,
+                filter_language=filter_language,
             )
 
             proc, combined_output, stopped, blocks = (
@@ -568,6 +575,9 @@ def main():
     }
     active_modules = [k for k, v in download_opts.items() if v]
 
+    # Filtro de idioma (language declarado / faixa de legenda '-orig'); ativo por padrão
+    filter_language = config.getboolean("DEFAULT", "filtrar_idioma", fallback=True)
+
     # Configurações de proxy
     use_proxies = config.getboolean("DEFAULT", "using_proxy", fallback=False)
     raw_proxies = config.get("DEFAULT", "proxies_list", fallback="").strip()
@@ -609,6 +619,7 @@ def main():
 
     print(f"[INIT] Cookies encontrados: {len(cookie_files)}")
     print(f"[INIT] Modulos ativos: {', '.join(active_modules)}")
+    print(f"[INIT] Filtro de idioma (pt): {'ativo' if filter_language else 'desativado'}")
     if use_proxies and raw_proxies:
         print(f"[INIT] Rotacao de proxies ativa: {raw_proxies}")
 
@@ -633,15 +644,18 @@ def main():
         f" {len(known_undetermined_ids)}"
     )
 
+    # sem o filtro, os IDs barrados por idioma em execuções anteriores voltam à fila
+    skip_ids = (
+        known_foreign_ids | known_undetermined_ids if filter_language else set()
+    )
+
     (
         filtered_csv_path,
         pending_records,
         headers,
         original_total,
         already_processed,
-    ) = load_and_filter_csv(
-        target_csv, synced_ids, known_foreign_ids | known_undetermined_ids
-    )
+    ) = load_and_filter_csv(target_csv, synced_ids, skip_ids)
 
     if not pending_records:
         print("[INIT] Todos os videos do CSV ja estao sincronizados. Encerrando.")
@@ -678,6 +692,7 @@ def main():
         f"*INICIANDO NOVO CICLO DE EXTRACAO*\n\n"
         f"*Modulos Ativos:* `{', '.join(active_modules)}`\n"
         f"*Rede/Proxies:* `{proxy_status_str}`\n"
+        f"*Filtro de Idioma (pt):* {'Ativo' if filter_language else 'Desativado'}\n"
         f"*Total no CSV Alvo:* {original_total}\n"
         f"*Ja Sincronizados no DB:* {already_processed}\n"
         f"*Faltam Processar:* {len(pending_records)}\n"
@@ -706,6 +721,7 @@ def main():
                     s3_config,
                     bot_token,
                     chat_id,
+                    filter_language,
                 )
                 futures.append(f)
 
@@ -768,6 +784,7 @@ def main():
         final_reports_dir, "RESUMO_GERAL_EXECUCAO.txt"
     )
     summary_text = (
+
         f"========================================\n"
         f"RESUMO DE EXECUCAO PARALELA\n"
         f"========================================\n"
