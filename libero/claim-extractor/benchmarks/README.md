@@ -1,0 +1,13 @@
+# Comparação de extração de claims
+
+Cada pasta de entrada reúne execuções de modelos sobre a mesma transcrição. Para cada modelo, preserve a saída nativa sem alterações em `<entrada>/<modelo>/<execução>/output.*`, acompanhada de `metadata.json`. Use identificadores distintos para novas execuções; não sobrescreva resultados anteriores. Formatos diferentes devem ser preservados, sem convertê-los silenciosamente para o esquema de outro modelo.
+
+## Transcrição `automatic-en`
+
+Entrada: [`inputs/automatic.en.txt`](../inputs/automatic.en.txt). SHA-256: `9880b647a35a54115e4ac4c64a307d36acc73c171008590cf64194e481dba494`. A comparação abaixo é exploratória; contagem de claims e validade do JSON não são medidas de qualidade ou veracidade.
+
+| Modelo | Execução | Claims | Observações |
+| --- | --- | ---: | --- |
+| [Luimas/claim-extractor-qwen3b](https://huggingface.co/Luimas/claim-extractor-qwen3b) | [2026-12-17](automatic-en/claim-extractor-qwen3b/20261217/) | 8 | JSON válido; 7 de 8 evidências são trechos literais da entrada. |
+
+Para acrescentar modelos, registre a identidade e revisão do checkpoint, hash da entrada, parâmetros efetivos, hardware, versão do runtime, resultado e limitações verificadas. Compare cobertura, evidência e fidelidade por avaliação explícita; nem todos os modelos retornam os mesmos campos.

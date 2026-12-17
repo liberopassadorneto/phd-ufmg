@@ -1,0 +1,13 @@
+[project]
+name = "claim-extractor-qwen3b-runtime"
+version = "0.1.0"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "huggingface-hub==0.36.0",
+    "llama-cpp-python @ https://huggingface.co/datasets/AIencoder/llama-cpp-wheels/resolve/63cd7d4344bb8078d471ca7e7b219d1edec56ad3/linux/x86_64/cuda12.4/0.3.16/llama_cpp_python-0.3.16%2Bcu124_basic-cp310-cp310-manylinux_2_31_x86_64.whl",
+    "nvidia-cublas-cu12==12.4.5.8",
+    "nvidia-cuda-runtime-cu12==12.4.127",
+]
+
+[tool.uv]
+package = false
