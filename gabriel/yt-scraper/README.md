@@ -18,7 +18,7 @@ O projeto foi desenvolvido para coleta em larga escala de dados audiovisuais em 
 | `src/video_downloader.py` | Extrator isolado por subprocesso. Realiza consulta única de metadados (`extract_info`), classifica o idioma (`pt`, `foreign`, `ambiguous` ou `unknown`), seleciona legendas manuais ou automáticas originais (`pt-orig`), rotaciona proxies SOCKS5 em bloqueios de IP e extrai *frames* (1 a cada 10s) com `ffmpeg`. |
 | `src/storage_sync.py` | Camada de persistência. Faz upload recursivo dos arquivos brutos para o *bucket* S3 (`data/<youtube_video_id>/...`) e executa *upsert* dos metadados consolidados na tabela `phd_pipeline.extraction`. |
 | `src/bot.py` | Interface de controle remoto via Telegram (`/start` e `/stop` restritos ao `chat_id` autorizado) para disparo em segundo plano (`nohup`), parada segura via arquivo-sinal `STOP_EXTRACTION` e envio de alertas de bloqueio e relatórios. |
-| `config.conf` | Arquivo INI centralizando diretórios, flags de modalidades (`extrair_audio`, `extrair_subs`, `extrair_frames`, `extrair_thumb`), lista de proxies, credenciais do Telegram, S3 e PostgreSQL. |
+| `config.conf` | Arquivo INI centralizando diretórios, flags de modalidades (`extrair_audio`, `extrair_subs`, `extrair_frames`, `extrair_thumb`), filtro de idioma opcional (`filtrar_idioma`), lista de proxies, credenciais do Telegram, S3 e PostgreSQL. |
 
 ## Como Executar
 
@@ -53,6 +53,9 @@ extrair_audio = true
 extrair_subs = true
 extrair_frames = true
 extrair_thumb = true
+# true (padrão): só baixa vídeos em pt; false: baixa qualquer idioma e
+# ignora as listas ids_foreign.txt / ids_undetermined.txt
+filtrar_idioma = true
 using_proxy = false
 proxies_list =
 
