@@ -1,0 +1,39 @@
+# Config da pré-filtragem de idioma (scripts/prefilter_language.py).
+# Caminhos relativos são resolvidos a partir do diretório onde o comando é
+# executado (normalmente a raiz do repositório).
+
+# Entrada: o dataset derivado do build_dataset.py (um registro por vídeo).
+input_path: "coletas/v2/derived/videos.parquet"
+
+# Pasta de saída, separada dos arquivos da coleta. Recebe sempre:
+#   language_prefilter.parquet  TODOS os vídeos (mantidos e descartados)
+#   kept_video_ids.parquet      só a coluna video_id dos vídeos mantidos (keep)
+#   manifest.json               config, versões, hashes e resumo das contagens
+#   sample.csv                  amostra para auditoria manual
+output_dir: "prefilter/output"
+
+# Modelo oficial de identificação de idioma do fastText (não versionado).
+# Download: https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin
+model_path: "models/lid.176.bin"
+
+# Condição B: mantém se P(pt) >= limiar_pt.
+limiar_pt: 0.05
+
+# Condição C: mantém se o texto limpo tiver menos que min_chars caracteres
+# (curto demais para uma predição confiável). Texto vazio é sempre mantido.
+min_chars: 20
+
+# Vídeos por lote (afeta só memória e frequência do log de progresso).
+batch_size: 5000
+
+# Amostra determinística da saída para auditoria manual (sample.csv).
+# size_per_stratum: 0 desliga a amostra.
+sample:
+  size_per_stratum: 100
+  seed: 2026
+  strata: ["decision"]
+
+# boilerplate_patterns: lista de regex (sem diferenciar maiúsculas) de linhas da
+# descrição a descartar. Omitida, vale a lista padrão em
+# src/ytcollector/lang_prefilter/cleaning.py (DEFAULT_BOILERPLATE_PATTERNS).
+# Se definida aqui, SUBSTITUI a lista padrão inteira.

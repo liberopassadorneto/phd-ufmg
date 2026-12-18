@@ -1,0 +1,52 @@
+# REGISTRO HISTÓRICO da coleta v1 (servidor, 29/09 a 03/10/2026), no formato da v1.
+# O código atual não lê este arquivo: a coleta v2 usa configs/coleta_v2.yaml.
+
+
+comments_collection_mode: false
+region_code: "BR"          
+relevance_language: "pt" 
+start_date: "2017-08-01"
+end_date: "2026-09-01"
+
+# Intervalo de varredura: "monthly" (meses de calendário) ou "weekly".
+interval_type: "monthly"
+
+# Ordem de resultados da Search API (frame de amostragem explícito).
+order: "relevance"
+
+# Filtra TÍTULOS por estas palavras. Deixe [] para não filtrar.
+key_words: []
+
+# Buscas que serão usadas.
+queries:
+  # Fármacos
+  - "semaglutida"
+  - "liraglutida"
+  - "tirzepatida"
+  - "dulaglutida"
+  - "retatrutida"
+  # Nomes Comerciais
+  - "Ozempic"
+  - "Wegovy"
+  - "Rybelsus"
+  - "Poviztra"
+  - "Extensior"
+  - "Ozivy"
+  - "Saxenda"
+  - "Victoza"
+  - "Olire"
+  - "Mounjaro"
+  - "Trulicity"
+  # Termos Coloquiais
+  
+
+
+# Tempo (s) de nova tentativa após falha de conexão/HTTP genérica.
+try_again_timeout: 60
+
+# Diretório base onde raw/, derived/, state/ e runs/ são criados em runtime.
+# Default "." (raiz do projeto, já coberta pelo .gitignore).
+data_dir: "."
+
+# Variável de ambiente com as chaves da API (lista JSON de strings).
+youtube_api_keys_env: "YOUTUBE_API_KEYS"

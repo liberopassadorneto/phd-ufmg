@@ -1,0 +1,63 @@
+# Coleta v2: substitui a coleta v1 (ver docs/plano-coleta-v2.md).
+#
+# Coleta sempre mensal. Cada query é buscada mês a mês, do mês da sua data de
+# início até end_date (exclusivo). Shorts e RV saem da mesma busca e são
+# classificados por vídeo.
+#
+# As chaves da YouTube Data API ficam na variável de ambiente indicada em
+# youtube_api_keys_env (lista JSON de strings), nunca aqui.
+
+collection_id: "coleta_v2"      # identifica a coleta no manifest e na trava do data_dir
+data_dir: "coletas/v2"          # raw/, state/, logs/, derived/ e manifest.json desta coleta
+
+comments_collection_mode: false
+region_code: "BR"
+relevance_language: "pt"
+order: "relevance"
+
+# Fim da coleta, exclusivo (a última janela termina no dia anterior).
+# A CONFIRMAR antes da coleta (plano, seção 13).
+end_date: "2026-10-01"
+
+# Cada query: [termo, data de início da coleta dessa query].
+# Todas desde 2016-02-01, por orientação (antes cada query tinha a sua data,
+# sugerida pela presença contínua do termo nos vídeos da v1).
+queries:
+  # Fármacos
+  - ["semaglutida", "2016-02-01"]
+  - ["liraglutida", "2016-02-01"]
+  - ["tirzepatida", "2016-02-01"]
+  - ["dulaglutida", "2016-02-01"]
+  - ["retatrutida", "2016-02-01"]
+  # Nomes comerciais
+  - ["Ozempic", "2016-02-01"]
+  - ["Wegovy", "2016-02-01"]
+  - ["Rybelsus", "2016-02-01"]
+  - ["Poviztra", "2016-02-01"]
+  - ["Extensior", "2016-02-01"]
+  - ["Ozivy", "2016-02-01"]
+  - ["Saxenda", "2016-02-01"]
+  - ["Victoza", "2016-02-01"]
+  - ["Olire", "2016-02-01"]
+  - ["Mounjaro", "2016-02-01"]
+  - ["Trulicity", "2016-02-01"]
+
+# Janela possivelmente truncada pela API: última página cheia ou esta quantidade de
+# páginas ou mais.
+monthly_truncation:
+  max_pages_complete: 8
+
+# Cache de classificação Short/RV vindo da coleta v1 do servidor (ytcollector seed).
+# A v1 só entra como cache: a amostra da v2 vem só das buscas da v2.
+reuse:
+  v1_videos_parquet: "coletas/v1/derived/videos.parquet"
+  # As duas listas do state/ da v1 no servidor. Opcionais: sem elas, o cache cobre
+  # só os vídeos salvos na v1, não os descartados por formato errado.
+  v1_processed_lists:
+    shorts: "coletas/v1/state/shorts/processed_videos.txt"
+    rv: "coletas/v1/state/rv/processed_videos.txt"
+
+# Tempo (s) de nova tentativa após falha de conexão/HTTP genérica.
+try_again_timeout: 60
+
+youtube_api_keys_env: "YOUTUBE_API_KEYS"

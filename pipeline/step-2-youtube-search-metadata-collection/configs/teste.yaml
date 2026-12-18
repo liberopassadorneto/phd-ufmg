@@ -1,0 +1,72 @@
+# Config de exemplo do ytcollector. Copie para configs/<seu-arquivo>.yaml e ajuste.
+#
+# As chaves da YouTube Data API NÃO ficam aqui: defina a variável de ambiente
+# indicada em `youtube_api_keys_env` (default YOUTUBE_API_KEYS) com uma lista
+# JSON de strings, ex.:
+#   export YOUTUBE_API_KEYS='["AIza...primeira", "AIza...segunda"]'
+
+# Modo de execução:
+#  - false: busca vídeos novos por query + intervalo de datas; coleta vídeos e canais
+#           (sem comentários).
+#  - true:  não busca vídeos novos; coleta comentários/replies dos vídeos já
+#           salvos no raw, retomando do último vídeo pendente.
+comments_collection_mode: false
+
+# Formato de coleta: "shorts" ou "rv" (vídeos regulares). Rode Shorts e RV como
+# DUAS EXECUÇÕES SEPARADAS, com a MESMA config no restante — troque só este campo
+# entre as duas execuções.
+collection_format: "rv"
+
+# Região e idioma da coleta.
+region_code: "BR"          # ISO 3166-1 alpha-2
+relevance_language: "pt"   # ISO 639-1
+
+# Janela de coleta (datas ISO, "AAAA-MM-DD"). A coleta anda de end_date até start_date.
+start_date: "2025-01-01"
+end_date: "2025-01-23"
+
+# Intervalo de varredura: "monthly" (meses de calendário) ou "weekly".
+interval_type: "monthly"
+
+# Ordem de resultados da Search API (frame de amostragem explícito).
+order: "viewCount"
+
+# Filtra TÍTULOS por estas palavras. Deixe [] para não filtrar.
+key_words: []
+
+# Buscas que serão usadas.
+queries:
+  # Fármacos
+  - "semaglutida"
+  - "liraglutida"
+  - "tirzepatida"
+  - "dulaglutida"
+  - "retatrutida"
+  # Nomes Comerciais
+  - "Ozempic"
+  - "Wegovy"
+  - "Rybelsus"
+  - "Poviztra"
+  - "Extensior"
+  - "Ozivy"
+  - "Saxenda"
+  - "Victoza"
+  - "Olire"
+  - "Mounjaro"
+  - "Trulicity"
+  # Termos Coloquiais
+  
+
+
+# Tempo (s) de nova tentativa após falha de conexão/HTTP genérica.
+try_again_timeout: 60
+
+# Quando a quota de TODAS as chaves estoura, quantas horas esperar.
+quota_sleep_hours: 5
+
+# Diretório base onde raw/, derived/, state/ e runs/ são criados em runtime.
+# Default "." (raiz do projeto, já coberta pelo .gitignore).
+data_dir: "teste"
+
+# Variável de ambiente com as chaves da API (lista JSON de strings).
+youtube_api_keys_env: "YOUTUBE_API_KEYS"

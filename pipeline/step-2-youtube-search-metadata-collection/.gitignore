@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# uv
+.venv/
+
+# Ambiente
+.env
+
+# Dados (cada coleta fica em coletas/<nome>/; raw/ etc. na raiz são da v1)
+coletas/
+raw/
+derived/
+state/
+runs/
+logs/
+
+# Modelos (ex.: lid.176.bin do fastText), baixados à parte
+models/
+
+# Saídas da pré-filtragem de idioma (a config em prefilter/configs/ é versionada)
+prefilter/output/
+
+#configurações da coleta
+configs/
+
+#dados locais
+/coleta_v2
+
+# referências
+/reference

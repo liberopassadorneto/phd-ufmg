@@ -1,0 +1,42 @@
+# Config da análise temporal (scripts/temporal_analysis.py).
+# Caminhos relativos são resolvidos a partir do diretório onde o comando é
+# executado (normalmente a raiz do repositório).
+
+# --- Entradas --------------------------------------------------------------- #
+# Config da coleta: fornece as queries e o intervalo de meses das séries.
+collection_config: "configs/coleta_v2.yaml"
+# Dataset derivado da coleta (scripts/build_dataset.py).
+videos_path: "coletas/v2/derived/videos.parquet"
+channels_path: "coletas/v2/derived/channels.parquet"
+windows_path: "coletas/v2/derived/windows.parquet"   # marca os meses truncados
+# Saída do pré-filtro de idioma (scripts/prefilter_language.py).
+language_prefilter_path: "prefilter/output/language_prefilter.parquet"
+
+# --- Saída ------------------------------------------------------------------ #
+output_dir: "analysis/output"
+
+# --- Filtro de contexto ----------------------------------------------------- #
+# Para cada par (vídeo, query que o achou): o termo da query aparece em título +
+# descrição + tags? `exact` = o termo aparece; `variant` = aparece uma variante
+# abaixo, ou uma palavra a poucas letras de distância do termo/variante (fuzzy).
+context_filter:
+  ignore_urls: true          # links não contam como menção
+  fuzzy:
+    min_term_len: 6          # termos com menos letras (Olire, Ozivy) não usam fuzzy
+    max_distance_short: 1    # termos de 6 a 9 letras
+    long_term_len: 10
+    max_distance_long: 2     # termos de 10+ letras (os nomes genéricos)
+    # "Extensior" fica a 1-2 letras de palavras comuns (extensor, extension,
+    # exterior, extensão), então não usa fuzzy.
+    exclude_queries: ["Extensior"]
+  # Variantes de grafia (não sinônimos). Casam como substring do texto e também
+  # entram no fuzzy. Maiúsculas e acentos não importam.
+  variants:
+    semaglutida: [semaglutide, semaglutid, semaglutina]
+    liraglutida: [liraglutide, liraglutid]
+    tirzepatida: [tirzepatide, tirzepatid, tizerpatida, tizepartida]
+    dulaglutida: [dulaglutide, dulaglutid]
+    retatrutida: [retatrutide, retatrutid, retratutida, retratrutida]
+    Ozempic: [ozempik, ozenpic, osempic]
+    Mounjaro: [monjaro, moujaro, munjaro, mounjauro]
+    Wegovy: [wegoby, wegovi]

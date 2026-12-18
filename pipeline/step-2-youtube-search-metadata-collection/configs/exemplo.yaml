@@ -1,0 +1,51 @@
+# Config de exemplo do ytcollector (formato da coleta v2). Copie para
+# configs/<seu-arquivo>.yaml e ajuste. Chaves desconhecidas abortam a execução.
+#
+# As chaves da YouTube Data API NÃO ficam aqui: defina a variável de ambiente
+# indicada em `youtube_api_keys_env` (default YOUTUBE_API_KEYS) com uma lista
+# JSON de strings, ex.:
+#   export YOUTUBE_API_KEYS='["AIza...primeira", "AIza...segunda"]'
+
+# Identifica a coleta. Cada coleta tem o seu data_dir; o coletor se recusa a rodar
+# outra coleta num data_dir que já pertence a uma.
+collection_id: "exemplo"
+
+# Diretório da coleta: raw/, state/, logs/, derived/ e manifest.json ficam aqui.
+# Um caminho relativo é resolvido a partir do diretório onde o comando é executado.
+data_dir: "coletas/exemplo"
+
+# Modo de execução:
+#  - false: busca vídeos mês a mês e coleta detalhes, classificação e canais;
+#  - true:  não busca vídeos novos; coleta comentários dos vídeos já coletados.
+comments_collection_mode: false
+
+region_code: "BR"          # ISO 3166-1 alpha-2
+relevance_language: "pt"   # ISO 639-1
+order: "relevance"         # ordem da Search API (default "relevance")
+
+# Fim da coleta (data ISO), exclusivo.
+end_date: "2025-02-01"
+
+# Cada query: [termo, data de início]. A query é buscada mês a mês, do mês da sua
+# data de início até end_date. Termos repetidos e datas >= end_date dão erro.
+queries:
+  - ["semaglutida", "2025-01-01"]
+  - ["Ozempic", "2025-01-01"]
+
+# Opcional. Uma janela mensal com a última página cheia, ou com esta quantidade de
+# páginas ou mais, fica marcada como possivelmente truncada (default 8).
+monthly_truncation:
+  max_pages_complete: 8
+
+# Opcional. Cache de classificação Short/RV vindo da coleta v1 (ytcollector seed).
+# reuse:
+#   v1_videos_parquet: "coletas/v1/derived/videos-coleta-v1.parquet"
+#   v1_processed_lists:
+#     shorts: "coletas/v1/state/shorts/processed_videos.txt"
+#     rv: "coletas/v1/state/rv/processed_videos.txt"
+
+# Tempo (s) de nova tentativa após falha de conexão/HTTP genérica.
+try_again_timeout: 60
+
+# Variável de ambiente com as chaves da API (lista JSON de strings).
+youtube_api_keys_env: "YOUTUBE_API_KEYS"

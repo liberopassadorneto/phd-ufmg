@@ -1,0 +1,19 @@
+# Coleta de teste, descartável: um mês, duas queries. Serve para conferir o
+# coletor de ponta a ponta antes de uma coleta real.
+
+collection_id: "teste"
+data_dir: "coletas/teste"
+
+comments_collection_mode: false
+region_code: "BR"
+relevance_language: "pt"
+order: "relevance"
+
+end_date: "2026-09-01"
+
+queries:
+  - ["semaglutida", "2026-08-01"]
+  - ["Ozempic", "2026-08-01"]
+
+try_again_timeout: 60
+youtube_api_keys_env: "YOUTUBE_API_KEYS"
