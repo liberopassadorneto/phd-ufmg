@@ -1,0 +1,47 @@
+# Dicionário do filtro de contexto em duas fontes (scripts/screen_context.py).
+# Piloto de 11/12/2026: ainda não é a versão do artigo.
+#
+# Um vídeo menciona o tema se algum termo abaixo (ou variante de grafia, ou palavra
+# a poucas letras de distância) aparece nos metadados (título + descrição + tags)
+# e/ou na transcrição. As duas fontes são verificadas em todos os vídeos.
+#
+# Caminhos relativos são resolvidos a partir do diretório onde o comando é
+# executado (normalmente a pasta do passo 4).
+
+# Variantes de grafia e fuzzy das 16 queries: os mesmos de has_query_in_metadata.
+base_context_config: "../step-2-youtube-search-metadata-collection/analysis/configs/analise_temporal.yaml"
+
+# As 16 queries da coleta (as de has_query_in_metadata).
+collection_terms:
+  - semaglutida
+  - liraglutida
+  - tirzepatida
+  - dulaglutida
+  - retatrutida
+  - Ozempic
+  - Wegovy
+  - Rybelsus
+  - Poviztra
+  - Extensior
+  - Ozivy
+  - Saxenda
+  - Victoza
+  - Olire
+  - Mounjaro
+  - Trulicity
+
+# Termos que não são queries, com as variantes de cada um. Termos com mais de uma
+# palavra casam só como texto exato (sem fuzzy); maiúsculas e acentos não importam.
+extra_terms:
+  caneta emagrecedora:
+    - canetas emagrecedoras
+    - caneta para emagrecer
+    - caneta pra emagrecer
+    - canetas para emagrecer
+    - canetas pra emagrecer
+  canetinha emagrecedora:
+    - canetinhas emagrecedoras
+    - canetinha para emagrecer
+    - canetinha pra emagrecer
+    - canetinhas para emagrecer
+    - canetinhas pra emagrecer

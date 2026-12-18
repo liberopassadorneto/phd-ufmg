@@ -1,7 +1,7 @@
 [project]
-name = "lang-prefilter"
+name = "content-screening"
 version = "0.1.0"
-description = "Pré-filtragem de idioma dos vídeos coletados no passo 2"
+description = "Triagem de elegibilidade do conteúdo (passo 4): idioma e contexto"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,13 +9,19 @@ dependencies = [
     "pandas>=3.0.5",
     "pyarrow>=25.0.1",
     "pyyaml>=6.0.3",
+    # Mesma série do passo 2, para o matcher se comportar igual nos dois passos.
+    "rapidfuzz>=3.14.6,<4",
     "ytcollector",
 ]
 
-# Reaproveita do passo 2 a ConfigError, o logging, o formato de duração e a
-# limpeza de texto comum (ytcollector.text_cleaning).
+# Reaproveita do passo 2 a ConfigError, o logging, o formato de duração, a
+# limpeza de texto comum (ytcollector.text_cleaning) e o matcher do filtro de
+# contexto (ytcollector.temporal.context_filter).
 [tool.uv.sources]
 ytcollector = { path = "../step-2-youtube-search-metadata-collection", editable = true }
+
+[tool.uv.build-backend]
+module-name = ["lang_prefilter", "context_screen"]
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]

@@ -20,6 +20,11 @@ Matching, em ordem:
   do texto está a uma distância de Damerau-Levenshtein pequena do termo ou de uma
   variante (pega erros como `ozempci`, `monjaro`);
 - `None`: nenhum dos dois.
+
+`ContextMatcher.mentions` devolve as evidências do mesmo casamento (forma achada,
+tipo e quantas vezes aparece), separando o fuzzy (`fuzzy`) da variante escrita
+na config (`variant`). Serve à triagem de transcrições do passo 4 (pacote
+`context_screen`).
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from __future__ import annotations
 import html
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Literal
 
@@ -37,7 +43,9 @@ from ytcollector.text_cleaning import remove_invisible, remove_urls
 
 EXACT = "exact"
 VARIANT = "variant"
+FUZZY = "fuzzy"
 MatchMethod = Literal["exact", "variant"]
+MentionKind = Literal["exact", "variant", "fuzzy"]
 
 _TOKEN_RE = re.compile(r"[^\W_]+")
 
@@ -84,11 +92,23 @@ class PreparedText:
 
 
 @dataclass(frozen=True)
+class Mention:
+    """Uma forma achada no texto normalizado para um termo."""
+
+    form: str  # o termo, a variante ou a palavra parecida (fuzzy), já normalizados
+    kind: MentionKind
+    count: int
+
+
+@dataclass(frozen=True)
 class _QueryTargets:
     term: str
     variants: tuple[str, ...]
     # (alvo, distância máxima) para o fuzzy; só alvos com distância > 0.
     fuzzy: tuple[tuple[str, int], ...]
+    # Termo e variantes, do mais longo ao mais curto, para contar sem sobreposição
+    # (`semaglutida` não conta também como a variante `semaglutid`).
+    substrings: re.Pattern[str] | None
 
 
 def _fuzzy_hit(token: str, targets: tuple[tuple[str, int], ...]) -> bool:
@@ -120,7 +140,9 @@ class ContextMatcher:
                 )
             )
             fuzzy = () if config.fuzzy.excludes(query) else _fuzzy_targets((term, *variants), config.fuzzy)
-            self._targets[query] = _QueryTargets(term, variants, fuzzy)
+            forms = sorted((f for f in (term, *variants) if f), key=len, reverse=True)
+            substrings = re.compile("|".join(map(re.escape, forms))) if forms else None
+            self._targets[query] = _QueryTargets(term, variants, fuzzy, substrings)
         self._fuzzy_cache: dict[str, dict[str, bool]] = {q: {} for q in self._targets}
 
     @property
@@ -141,15 +163,43 @@ class ContextMatcher:
             return VARIANT
         return None
 
-    def _any_fuzzy(self, tokens: Iterable[str], query: str, targets: tuple[tuple[str, int], ...]) -> bool:
+    def mentions(self, prepared: PreparedText, query: str) -> tuple[Mention, ...]:
+        """Evidências do casamento de `query` no texto: cada forma achada, o tipo
+        (`exact`, `variant` ou `fuzzy`) e quantas vezes aparece. Vazio se, e só se,
+        `match` devolve None.
+
+        Termo e variantes contam como substring, sem sobreposição. Uma palavra só
+        conta como fuzzy se não contém o termo nem uma variante (já contados).
+        """
+        targets = self._targets[query]
+        found: Counter[str] = Counter()
+        if targets.substrings is not None:
+            found.update(m.group() for m in targets.substrings.finditer(prepared.text))
+        # Ordem: o termo, depois as variantes (mais frequentes primeiro), depois o fuzzy.
+        out = [
+            Mention(form, EXACT if form == targets.term else VARIANT, n)
+            for form, n in sorted(found.items(), key=lambda item: (item[0] != targets.term, -item[1], item[0]))
+        ]
+        if targets.fuzzy:
+            token_counts = Counter(_TOKEN_RE.findall(prepared.text))
+            fuzzy = [
+                (token, n)
+                for token, n in token_counts.items()
+                if (targets.substrings is None or not targets.substrings.search(token))
+                and self._fuzzy_cached(token, query, targets.fuzzy)
+            ]
+            out.extend(Mention(token, FUZZY, n) for token, n in sorted(fuzzy, key=lambda item: (-item[1], item[0])))
+        return tuple(out)
+
+    def _fuzzy_cached(self, token: str, query: str, targets: tuple[tuple[str, int], ...]) -> bool:
         cache = self._fuzzy_cache[query]
-        for token in tokens:
-            hit = cache.get(token)
-            if hit is None:
-                hit = cache[token] = _fuzzy_hit(token, targets)
-            if hit:
-                return True
-        return False
+        hit = cache.get(token)
+        if hit is None:
+            hit = cache[token] = _fuzzy_hit(token, targets)
+        return hit
+
+    def _any_fuzzy(self, tokens: Iterable[str], query: str, targets: tuple[tuple[str, int], ...]) -> bool:
+        return any(self._fuzzy_cached(token, query, targets) for token in tokens)
 
 
 def _fuzzy_targets(targets: Iterable[str], fuzzy: FuzzyConfig) -> tuple[tuple[str, int], ...]:

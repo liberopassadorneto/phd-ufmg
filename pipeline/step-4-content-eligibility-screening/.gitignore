@@ -10,3 +10,7 @@ models/
 
 # Saídas da pré-filtragem de idioma (a config em prefilter/configs/ é versionada)
 prefilter/output/
+
+# Entradas e saídas do filtro de contexto (a config e a consulta SQL são versionadas)
+context/input/
+context/output/

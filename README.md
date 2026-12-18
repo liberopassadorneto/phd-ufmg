@@ -26,7 +26,7 @@ Shared pipeline components live under `pipeline/`:
 - `step-N-*` directories organize code by pipeline stage. Steps 1, 5, and 6
   are TODO scaffolds. Step 2 contains the YouTube search and metadata
   collector, step 3 the transcript acquisition app, and step 4 the language
-  prefilter.
+  prefilter and the context (topic) filter.
 
 The step 3 application downloads YouTube captions, stores the files in S3, and
 updates only `phd_pipeline.transcript`. A video record must exist before a

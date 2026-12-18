@@ -3,8 +3,10 @@ import pytest
 from ytcollector.temporal.config import ContextFilterConfig, FuzzyConfig
 from ytcollector.temporal.context_filter import (
     EXACT,
+    FUZZY,
     VARIANT,
     ContextMatcher,
+    Mention,
     join_fields,
     match_query,
     normalize,
@@ -100,3 +102,34 @@ def test_each_query_is_evaluated_independently():
     prepared = matcher.prepare("Ozempic faz mal?", None, None)
     assert matcher.match(prepared, "Ozempic") == EXACT
     assert matcher.match(prepared, "Wegovy") is None
+
+
+def test_mentions_report_form_kind_and_count_without_overlap():
+    config = ContextFilterConfig(variants={"semaglutida": ("semaglutid",), "Ozempic": ("osempic",)})
+    matcher = ContextMatcher(["semaglutida", "Ozempic"], config)
+    prepared = matcher.prepare("Semaglutida, semaglutida e semaglutid", "o ozempi e o osempic e o #ozempicbrasil", None)
+    assert matcher.mentions(prepared, "semaglutida") == (
+        Mention("semaglutida", EXACT, 2),
+        Mention("semaglutid", VARIANT, 1),
+    )
+    # `ozempicbrasil` conta como o termo (substring), não como fuzzy.
+    assert matcher.mentions(prepared, "Ozempic") == (
+        Mention("ozempic", EXACT, 1),
+        Mention("osempic", VARIANT, 1),
+        Mention("ozempi", FUZZY, 1),
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["ozempic", "ozempci", "o ozempi", "monjaro", "nada a ver", "olire", "músculo extensor", ""],
+)
+def test_mentions_agree_with_match(text):
+    config = ContextFilterConfig(
+        variants={"Mounjaro": ("monjaro",)}, fuzzy=FuzzyConfig(exclude_queries=("Extensior",))
+    )
+    queries = ["Ozempic", "Mounjaro", "Olire", "Extensior"]
+    matcher = ContextMatcher(queries, config)
+    prepared = matcher.prepare(text, None, None)
+    for query in queries:
+        assert bool(matcher.mentions(prepared, query)) == (matcher.match(prepared, query) is not None)

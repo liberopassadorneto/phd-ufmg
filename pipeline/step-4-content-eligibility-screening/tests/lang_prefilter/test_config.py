@@ -10,7 +10,7 @@ from lang_prefilter.config import (
     parse_prefilter_config,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_defaults():
