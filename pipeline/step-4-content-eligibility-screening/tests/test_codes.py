@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ytcollector.lang_prefilter.codes import is_portuguese_code
+from lang_prefilter.codes import is_portuguese_code
 
 
 @pytest.mark.parametrize("code", ["pt", "pt-BR", "pt-PT", "PT-pt", "PT", "Pt-Br", "pt-419", " pt-BR "])

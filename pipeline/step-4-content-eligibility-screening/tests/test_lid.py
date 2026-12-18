@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from ytcollector.lang_prefilter.lid import FastTextLanguageIdentifier, model_input, parse_prediction
+from lang_prefilter.lid import FastTextLanguageIdentifier, model_input, parse_prediction
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = REPO_ROOT / "models" / "lid.176.bin"
 
 

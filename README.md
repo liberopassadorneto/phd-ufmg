@@ -23,8 +23,10 @@ Shared pipeline components live under `pipeline/`:
 - `migrations/` contains Dbmate migrations. `pipeline/compose.yaml` runs them
   when the Docker stack starts. Run it from the repository root with
   `docker compose --env-file .env -f pipeline/compose.yaml up -d`.
-- `step-N-*` directories organize code by pipeline stage. Steps 1, 2, 4, 5,
-  and 6 are TODO scaffolds; step 3 contains the transcript acquisition app.
+- `step-N-*` directories organize code by pipeline stage. Steps 1, 5, and 6
+  are TODO scaffolds. Step 2 contains the YouTube search and metadata
+  collector, step 3 the transcript acquisition app, and step 4 the language
+  prefilter.
 
 The step 3 application downloads YouTube captions, stores the files in S3, and
 updates only `phd_pipeline.transcript`. A video record must exist before a

@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from ytcollector.lang_prefilter.decision import DISCARD, KEEP, decide
-from ytcollector.lang_prefilter.lid import parse_prediction
+from lang_prefilter.decision import DISCARD, KEEP, decide
+from lang_prefilter.lid import parse_prediction
 
 LIMIAR = 0.05
 MIN_CHARS = 20

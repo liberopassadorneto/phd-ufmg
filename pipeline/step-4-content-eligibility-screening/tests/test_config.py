@@ -3,14 +3,14 @@ from pathlib import Path
 import pytest
 
 from ytcollector.config import ConfigError
-from ytcollector.lang_prefilter.config import (
+from lang_prefilter.config import (
     DEFAULT_LIMIAR_PT,
     DEFAULT_MIN_CHARS,
     load_prefilter_config,
     parse_prefilter_config,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_defaults():

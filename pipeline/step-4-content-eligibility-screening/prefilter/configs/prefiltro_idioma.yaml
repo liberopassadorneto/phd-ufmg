@@ -1,9 +1,10 @@
 # Config da pré-filtragem de idioma (scripts/prefilter_language.py).
 # Caminhos relativos são resolvidos a partir do diretório onde o comando é
-# executado (normalmente a raiz do repositório).
+# executado (normalmente a pasta do passo 4).
 
-# Entrada: o dataset derivado do build_dataset.py (um registro por vídeo).
-input_path: "coletas/v2/derived/videos.parquet"
+# Entrada: o dataset derivado do passo 2 (scripts/build_dataset.py de lá; um
+# registro por vídeo).
+input_path: "../step-2-youtube-search-metadata-collection/coletas/v2/derived/videos.parquet"
 
 # Pasta de saída, separada dos arquivos da coleta. Recebe sempre:
 #   language_prefilter.parquet  TODOS os vídeos (mantidos e descartados)
@@ -35,5 +36,5 @@ sample:
 
 # boilerplate_patterns: lista de regex (sem diferenciar maiúsculas) de linhas da
 # descrição a descartar. Omitida, vale a lista padrão em
-# src/ytcollector/lang_prefilter/cleaning.py (DEFAULT_BOILERPLATE_PATTERNS).
+# src/lang_prefilter/cleaning.py (DEFAULT_BOILERPLATE_PATTERNS).
 # Se definida aqui, SUBSTITUI a lista padrão inteira.

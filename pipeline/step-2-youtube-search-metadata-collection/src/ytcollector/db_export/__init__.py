@@ -37,7 +37,8 @@ from ytcollector.temporal.config import ContextFilterConfig, check_queries, load
 
 logger = logging.getLogger("ytcollector.db_export")
 
-DEFAULT_PREFILTER = Path("prefilter/output/language_prefilter.parquet")
+# Saída do pré-filtro de idioma, que fica no passo 4 (caminho relativo à pasta do passo 2).
+DEFAULT_PREFILTER = Path("../step-4-content-eligibility-screening/prefilter/output/language_prefilter.parquet")
 DEFAULT_CONTEXT_CONFIG = Path("analysis/configs/analise_temporal.yaml")
 DEFAULT_DB_SCHEMA = "phd_pipeline"
 _PREFILTER_COLUMNS = ["video_id", "decision", "p_pt", "config_hash", "model_sha256", "module_version"]
@@ -61,8 +62,8 @@ def read_prefilter(path: Path) -> tuple[pd.DataFrame, dict]:
     """Decisões do pré-filtro e a proveniência dele (do manifest.json ao lado, se houver)."""
     if not path.is_file():
         raise ExportInputError(
-            f"Saída do pré-filtro de idioma não encontrada: {path}. Rode scripts/prefilter_language.py "
-            "antes, ou aponte o arquivo com --prefilter."
+            f"Saída do pré-filtro de idioma não encontrada: {path}. Rode antes o pré-filtro "
+            "de idioma do passo 4 (pipeline/step-4-content-eligibility-screening), ou aponte o arquivo com --prefilter."
         )
     df = pd.read_parquet(path, columns=_PREFILTER_COLUMNS)
     info: dict = {"path": str(path)}
@@ -139,7 +140,7 @@ def log_rows(rows: ExportRows, prefilter: pd.DataFrame) -> None:
     if without_decision:
         logger.warning(
             "%s snapshots sem decisão do pré-filtro (ficam com NULL). O pré-filtro parece desatualizado em "
-            "relação ao raw: rode build_dataset.py e prefilter_language.py de novo.",
+            "relação ao raw: rode build_dataset.py e o pré-filtro de idioma do passo 4 de novo.",
             without_decision,
         )
     if prefilter_outside:

@@ -20,6 +20,9 @@ linha a linha, nesta ordem:
 As linhas que sobram são unidas com espaço. A caixa original é mantida, para o
 texto salvo na saída ser legível na auditoria; a conversão para minúsculas
 acontece só na entrada do fastText (ver `lid.model_input`).
+
+`remove_invisible` e `remove_urls` vêm de `ytcollector.text_cleaning` (passo 2),
+porque o filtro de contexto do passo 2 também as usa.
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from typing import Iterable, Sequence
+
+from ytcollector.text_cleaning import remove_invisible, remove_urls
 
 # --------------------------------------------------------------------------- #
 # Boilerplate
@@ -67,20 +72,6 @@ def is_boilerplate_line(line: str, patterns: Sequence[re.Pattern[str]]) -> bool:
 # --------------------------------------------------------------------------- #
 # Regras de remoção (cada uma recebe e devolve uma linha)
 # --------------------------------------------------------------------------- #
-
-_URL_RE = re.compile(r"""(?:https?://|www\.)[^\s<>"']+""", re.IGNORECASE)
-
-# Domínio "solto", sem http:// nem www. (youtu.be/x, bit.ly/x, site.com.br).
-# Sensível a maiúsculas de propósito: "acabou.Com isso" (espaço esquecido depois
-# do ponto) não é domínio.
-_TLDS = (
-    "com|net|org|br|pt|io|me|ly|gl|tv|co|be|ee|gg|cc|info|app|link|site|online|shop"
-    "|store|blog|bio|page|xyz|club|live|health|gov|edu"
-)
-_BARE_DOMAIN_RE = re.compile(
-    r"(?<![\w@.])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:" + _TLDS + r")(?:\.[a-z]{2})?"
-    r"""(?![\w-])(?:/[^\s<>"']*)?"""
-)
 
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
@@ -136,26 +127,8 @@ _EMOJI_RE = re.compile(
 _WHITESPACE_RE = re.compile(r"\s+")
 
 
-def remove_invisible(line: str) -> str:
-    """Remove caracteres de controle e de formatação invisíveis (zero width
-    space, marcas de direção, BOM). Tabulações viram espaço."""
-    out = []
-    for ch in line:
-        if ch in "\t\v\f":
-            out.append(" ")
-        elif unicodedata.category(ch) not in ("Cc", "Cf"):
-            out.append(ch)
-    return "".join(out)
-
-
 def remove_emojis(line: str) -> str:
     return _EMOJI_RE.sub(" ", line)
-
-
-def remove_urls(line: str) -> str:
-    """URLs com http(s):// ou www. e domínios soltos com TLD conhecido."""
-    line = _URL_RE.sub(" ", line)
-    return _BARE_DOMAIN_RE.sub(" ", line)
 
 
 def remove_emails(line: str) -> str:

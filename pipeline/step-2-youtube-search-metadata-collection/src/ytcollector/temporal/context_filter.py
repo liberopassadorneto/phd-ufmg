@@ -32,8 +32,8 @@ from typing import Iterable, Literal
 
 from rapidfuzz.distance import DamerauLevenshtein
 
-from ytcollector.lang_prefilter.cleaning import remove_invisible, remove_urls
 from ytcollector.temporal.config import ContextFilterConfig, FuzzyConfig
+from ytcollector.text_cleaning import remove_invisible, remove_urls
 
 EXACT = "exact"
 VARIANT = "variant"

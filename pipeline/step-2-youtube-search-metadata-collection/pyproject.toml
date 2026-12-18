@@ -5,7 +5,6 @@ description = "Coletor de dados do YouTube para pesquisa de desinformação"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fasttext-predict>=0.9.2.4",
     "google-api-python-client>=2.200.0",
     "pandas>=3.0.5",
     "pyarrow>=25.0.1",

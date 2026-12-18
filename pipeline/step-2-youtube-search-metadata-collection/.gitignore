@@ -16,12 +16,6 @@ state/
 runs/
 logs/
 
-# Modelos (ex.: lid.176.bin do fastText), baixados à parte
-models/
-
-# Saídas da pré-filtragem de idioma (a config em prefilter/configs/ é versionada)
-prefilter/output/
-
 #configurações da coleta
 configs/
 

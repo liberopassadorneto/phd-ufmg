@@ -9,8 +9,9 @@ collection_config: "configs/coleta_v2.yaml"
 videos_path: "coletas/v2/derived/videos.parquet"
 channels_path: "coletas/v2/derived/channels.parquet"
 windows_path: "coletas/v2/derived/windows.parquet"   # marca os meses truncados
-# Saída do pré-filtro de idioma (scripts/prefilter_language.py).
-language_prefilter_path: "prefilter/output/language_prefilter.parquet"
+# Saída do pré-filtro de idioma, que fica no passo 4
+# (pipeline/step-4-content-eligibility-screening).
+language_prefilter_path: "../step-4-content-eligibility-screening/prefilter/output/language_prefilter.parquet"
 
 # --- Saída ------------------------------------------------------------------ #
 output_dir: "analysis/output"

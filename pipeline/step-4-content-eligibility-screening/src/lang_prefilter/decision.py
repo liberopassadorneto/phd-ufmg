@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ytcollector.lang_prefilter.codes import is_portuguese_code
+from lang_prefilter.codes import is_portuguese_code
 
 KEEP = "keep"
 DISCARD = "discard"

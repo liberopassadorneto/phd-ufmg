@@ -18,7 +18,7 @@ from typing import Any
 import yaml
 
 from ytcollector.config import ConfigError
-from ytcollector.lang_prefilter.cleaning import DEFAULT_BOILERPLATE_PATTERNS
+from lang_prefilter.cleaning import DEFAULT_BOILERPLATE_PATTERNS
 
 # PROVISÓRIO. Valor baixo e conservador: só descarta quando o fastText dá menos
 # de 5% de chance ao português. O valor definitivo será calibrado em um conjunto

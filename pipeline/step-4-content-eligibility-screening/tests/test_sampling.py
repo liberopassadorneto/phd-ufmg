@@ -1,6 +1,6 @@
 import pandas as pd
 
-from ytcollector.lang_prefilter.sampling import deterministic_sample, sample_key
+from lang_prefilter.sampling import deterministic_sample, sample_key
 
 
 def make_df(n_keep=50, n_discard=30):

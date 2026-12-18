@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# uv
+.venv/
+
+# Modelo do fastText (lid.176.bin), baixado à parte
+models/
+
+# Saídas da pré-filtragem de idioma (a config em prefilter/configs/ é versionada)
+prefilter/output/

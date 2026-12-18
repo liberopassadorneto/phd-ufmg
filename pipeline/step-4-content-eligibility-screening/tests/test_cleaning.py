@@ -1,6 +1,6 @@
 import pytest
 
-from ytcollector.lang_prefilter.cleaning import (
+from lang_prefilter.cleaning import (
     DEFAULT_BOILERPLATE_PATTERNS,
     clean_text,
     compile_boilerplate_patterns,

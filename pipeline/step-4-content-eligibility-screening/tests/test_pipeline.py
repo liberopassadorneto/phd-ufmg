@@ -8,10 +8,10 @@ import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-from ytcollector.lang_prefilter import MODULE_VERSION
-from ytcollector.lang_prefilter.config import PrefilterConfig, SampleConfig
-from ytcollector.lang_prefilter.lid import LanguagePrediction
-from ytcollector.lang_prefilter.pipeline import (
+from lang_prefilter import MODULE_VERSION
+from lang_prefilter.config import PrefilterConfig, SampleConfig
+from lang_prefilter.lid import LanguagePrediction
+from lang_prefilter.pipeline import (
     OUTPUT_SCHEMA,
     PrefilterInputError,
     run_prefilter,

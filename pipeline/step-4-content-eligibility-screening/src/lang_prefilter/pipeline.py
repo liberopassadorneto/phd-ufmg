@@ -32,21 +32,21 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ytcollector.config import ConfigError
-from ytcollector.lang_prefilter import MODULE_VERSION
-from ytcollector.lang_prefilter.cleaning import clean_text, compile_boilerplate_patterns
-from ytcollector.lang_prefilter.config import PrefilterConfig, load_prefilter_config
-from ytcollector.lang_prefilter.decision import DISCARD, KEEP, decide
-from ytcollector.lang_prefilter.lid import (
+from lang_prefilter import MODULE_VERSION
+from lang_prefilter.cleaning import clean_text, compile_boilerplate_patterns
+from lang_prefilter.config import PrefilterConfig, load_prefilter_config
+from lang_prefilter.decision import DISCARD, KEEP, decide
+from lang_prefilter.lid import (
     FastTextLanguageIdentifier,
     LanguageIdentifier,
 )
-from ytcollector.lang_prefilter.sampling import deterministic_sample
+from lang_prefilter.sampling import deterministic_sample
 from ytcollector.logging_setup import setup_logging
 from ytcollector.progress import format_duration
 
-logger = logging.getLogger("ytcollector.lang_prefilter")
+logger = logging.getLogger("lang_prefilter")
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_INPUT_COLUMNS = ("video_id", "title", "description", "default_language", "default_audio_language")
 # `format` (coleta v2: short/rv/unknown) ou `collection_format` (coleta v1: shorts/rv).
