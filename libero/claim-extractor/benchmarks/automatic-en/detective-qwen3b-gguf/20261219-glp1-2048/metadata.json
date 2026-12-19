@@ -1,0 +1,52 @@
+{
+  "model": "Luimas/claim-extractor-detective-qwen3b",
+  "model_revision": "aca7d8336f30593e20ae3e79ecf28c1dba779478",
+  "checkpoint": "Qwen2.5-3B-Instruct.Q4_K_M.gguf",
+  "input_file": "libero/claim-extractor/inputs/automatic.en.txt",
+  "input_sha256": "9880b647a35a54115e4ac4c64a307d36acc73c171008590cf64194e481dba494",
+  "input_characters": 1909,
+  "input_characters_used": 1909,
+  "input_truncated": false,
+  "context_tokens": 4096,
+  "prompt_file": "libero/claim-extractor/prompts/detective-glp1-en.txt",
+  "prompt_sha256": "7d1ee782e98827c262eee958edccd124e8ecc27a31059f06e3428818b03b84a1",
+  "max_tokens": 2048,
+  "temperature": 0.0,
+  "gpu_layers_requested": -1,
+  "load_seconds": 1.6734238788485527,
+  "inference_seconds": 51.870543899945915,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 1359,
+    "completion_tokens": 1086,
+    "total_tokens": 2445
+  },
+  "output_sha256": "c61d6683a29ba494f103c01dbcb079f9e9f853d711227ace84572177cf880086",
+  "json_valid": true,
+  "status": "success",
+  "run_date_utc": "2026-12-19",
+  "output_file": "output.json",
+  "runtime": "llama-cpp-python 0.3.16+cu124.basic",
+  "gpu": "NVIDIA GeForce RTX 2080 8 GiB",
+  "gpu_layers_observed": "37/37",
+  "grammar": "model repository claim.gbnf",
+  "claims": 7,
+  "verbatim_evidence": {
+    "matched": 7,
+    "total": 7,
+    "method": "exact substring of original input"
+  },
+  "verification_questions_per_claim": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "limitations": [
+    "Verbatim evidence matching does not establish entailment or factual correctness.",
+    "Claim 1 describes the three medications as GLP-1 receptor agonists, a categorization not explicitly stated in the transcript."
+  ]
+}

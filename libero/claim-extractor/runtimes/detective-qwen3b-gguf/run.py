@@ -19,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, default=DEFAULT_INPUT)
     parser.add_argument('--model-dir', type=Path, required=True)
+    parser.add_argument('--prompt-file', type=Path, help='Optional task instruction; defaults to the official prompt')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--max-tokens', type=int, default=768,
@@ -53,7 +54,12 @@ def main():
         raise RuntimeError('CUDA offload is unavailable in the installed llama.cpp runtime')
     paths = [Path(hf_hub_download(REPO, f, revision=REVISION, local_dir=args.model_dir,
                                   local_files_only=args.offline)) for f in FILES]
-    prompt = paths[1].read_text(encoding='utf-8') + input_text
+    prompt_path = args.prompt_file or paths[1]
+    prompt_bytes = prompt_path.read_bytes()
+    prompt_instruction = prompt_bytes.decode('utf-8')
+    if not prompt_instruction.strip():
+        raise ValueError('Prompt is empty')
+    prompt = prompt_instruction + input_text
     grammar = LlamaGrammar.from_file(str(paths[2]), verbose=False)
     started = time.perf_counter()
     model = Llama(model_path=str(paths[0]), n_ctx=4096, n_gpu_layers=-1, verbose=True)
@@ -70,6 +76,7 @@ def main():
                 'input_file': str(args.input.resolve()), 'input_sha256': hashlib.sha256(data).hexdigest(),
                 'input_characters': len(text), 'input_characters_used': len(input_text),
                 'input_truncated': len(input_text) < len(text), 'context_tokens': 4096,
+                'prompt_file': str(prompt_path.resolve()), 'prompt_sha256': hashlib.sha256(prompt_bytes).hexdigest(),
                 'max_tokens': args.max_tokens, 'temperature': 0.0, 'gpu_layers_requested': -1,
                 'load_seconds': loaded - started, 'inference_seconds': finished - loaded,
                 'finish_reason': choice['finish_reason'], 'usage': result.get('usage'),

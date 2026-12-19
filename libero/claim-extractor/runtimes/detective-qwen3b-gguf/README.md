@@ -14,3 +14,5 @@ uv run --frozen --no-sync --project libero/claim-extractor/runtimes/claim-extrac
 ```
 
 Execute somente quando a GPU estiver livre. Acrescente `--offline` depois de baixar os arquivos. Use `--input` para outro arquivo TXT em inglês. O resultado bruto e `output.json.metadata.json` são salvos sem sobrescrever arquivos existentes; uma resposta incompleta é preservada e sinalizada como parcial. Caso necessário, `--max-tokens 2048` aumenta o limite de saída e registra a alteração nos metadados. A gramática não comprova que as evidências são literais nem que os claims são verdadeiros.
+
+Para o experimento contextualizado sobre medicamentos para emagrecimento, acrescente `--prompt-file libero/claim-extractor/prompts/detective-glp1-en.txt`. Sem essa opção, o prompt oficial é usado. O hash do prompt efetivo é registrado nos metadados.
