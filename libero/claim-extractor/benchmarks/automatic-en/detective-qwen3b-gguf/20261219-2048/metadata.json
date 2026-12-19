@@ -1,0 +1,45 @@
+{
+  "model": "Luimas/claim-extractor-detective-qwen3b",
+  "model_revision": "aca7d8336f30593e20ae3e79ecf28c1dba779478",
+  "checkpoint": "Qwen2.5-3B-Instruct.Q4_K_M.gguf",
+  "input_file": "libero/claim-extractor/inputs/automatic.en.txt",
+  "input_sha256": "9880b647a35a54115e4ac4c64a307d36acc73c171008590cf64194e481dba494",
+  "input_characters": 1909,
+  "input_characters_used": 1909,
+  "input_truncated": false,
+  "context_tokens": 4096,
+  "max_tokens": 2048,
+  "temperature": 0.0,
+  "gpu_layers_requested": -1,
+  "load_seconds": 1.765137508045882,
+  "inference_seconds": 37.83583838818595,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 1233,
+    "completion_tokens": 794,
+    "total_tokens": 2027
+  },
+  "output_sha256": "bbde42a7ba9357fdb35f2760938849b5d040b6bbed9585b965f8998612da6532",
+  "json_valid": true,
+  "status": "success",
+  "run_date_utc": "2026-12-19",
+  "output_file": "output.json",
+  "runtime": "llama-cpp-python 0.3.16+cu124.basic",
+  "gpu": "NVIDIA GeForce RTX 2080 8 GiB",
+  "gpu_layers_observed": "37/37",
+  "prompt": "model repository prompt.txt plus input as user chat message",
+  "grammar": "model repository claim.gbnf",
+  "claims": 5,
+  "verbatim_evidence": {
+    "matched": 5,
+    "total": 5,
+    "method": "exact substring of original input"
+  },
+  "verification_questions_per_claim": [
+    3,
+    3,
+    3,
+    3,
+    3
+  ]
+}

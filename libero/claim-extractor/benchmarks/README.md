@@ -9,5 +9,9 @@ Entrada: [`inputs/automatic.en.txt`](../inputs/automatic.en.txt). SHA-256: `9880
 | Modelo | Execução | Claims | Observações |
 | --- | --- | ---: | --- |
 | [Luimas/claim-extractor-qwen3b](https://huggingface.co/Luimas/claim-extractor-qwen3b) | [2026-12-17](automatic-en/claim-extractor-qwen3b/20261217/) | 8 | JSON válido; 7 de 8 evidências são trechos literais da entrada. |
+| [Luimas/claim-extractor-detective-qwen3b](https://huggingface.co/Luimas/claim-extractor-detective-qwen3b) | [2026-12-19, 768 tokens](automatic-en/detective-qwen3b-gguf/20261219-default/) | — | Resposta incompleta no limite publicado; saída bruta preservada. |
+| [Luimas/claim-extractor-detective-qwen3b](https://huggingface.co/Luimas/claim-extractor-detective-qwen3b) | [2026-12-19, 2048 tokens](automatic-en/detective-qwen3b-gguf/20261219-2048/) | 5 | JSON válido; 5 de 5 evidências literais; 3 perguntas por claim. Limite de saída ampliado para concluir a resposta. |
+
+Os protocolos diferem: cada modelo usa seu próprio prompt e sua gramática; o Detective usa chat template, temperatura zero e limite de saída diferente. Os resultados não constituem comparação controlada de qualidade.
 
 Para acrescentar modelos, registre a identidade e revisão do checkpoint, hash da entrada, parâmetros efetivos, hardware, versão do runtime, resultado e limitações verificadas. Compare cobertura, evidência e fidelidade por avaliação explícita; nem todos os modelos retornam os mesmos campos.
