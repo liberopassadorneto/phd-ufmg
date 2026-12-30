@@ -36,6 +36,10 @@ def videos_pendentes(conn):
                   FROM phd_pipeline.extraction e
                   WHERE e.video_id = v.id
               )
+              AND NOT EXISTS (
+                SELECT 1 FROM phd_pipeline.whisper_language_detection d
+                WHERE d.video_id = v.id AND d.language <> 'pt'
+            )
             ORDER BY s.duration_seconds ASC NULLS LAST, v.id
         """)
         # ORDER BY s.duration_seconds ASC NULLS LAST, v.id
@@ -72,4 +76,17 @@ def registrar_transcricao(conn, video_id, model_version, segundos,
             VALUES (%s, 'txt', %s, %s, %s, %s, %s)
             ON CONFLICT (video_id) DO NOTHING
         """, (video_id, model_version, segundos, bucket, bucket_key, size_bytes))
+    conn.commit()
+
+
+def registrar_idioma(conn, video_id, idioma, confianca):
+    with conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO phd_pipeline.whisper_language_detection
+                (video_id, language, confidence)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (video_id) DO UPDATE
+                SET language = EXCLUDED.language,
+                    confidence = EXCLUDED.confidence
+        """, (video_id, idioma, float(confianca)))
     conn.commit()

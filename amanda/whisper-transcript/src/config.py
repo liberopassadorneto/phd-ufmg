@@ -7,7 +7,7 @@ PASTA_LEGENDAS_BACKUP = "legendas_originais"  # backup dos .srt antes da limpeza
 # --- Modelos Whisper ---
 MODELO_LARGE = "large-v1"
 MODELO_MEDIUM = "medium"
-MODELO_IDIOMA = "tiny"         
+MODELO_IDIOMA = "medium"         
 IDIOMA_TRANSCRICAO = "pt"
 
 # --- Saídas das transcrições (jsonl, retomáveis) ---
