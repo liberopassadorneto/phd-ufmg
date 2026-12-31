@@ -19,7 +19,7 @@ PREFIXO_TRANSCRICOES = "whisper/"
 PASTA_TEMP = "audios_temp"
 IDIOMA_ACEITO = "pt"
 IDIOMA_MUSICA = "music"   
-LIMITE = 5             
+LIMITE = None       
 MODEL_VERSION = f"{version('openai-whisper')}/{MODELO_MEDIUM}"
 
 def detectar_idioma(caminho_audio, modelo_idioma):
