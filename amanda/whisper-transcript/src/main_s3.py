@@ -69,14 +69,10 @@ def main():
                 break
 
             key = achar_mp3(s3, youtube_id)
-            if key is None:
-                resumo["sem_audio"] += 1
-                print(f"{youtube_id}: mp3 não encontrado no bucket, pulando")
-                continue
 
             temp = f"{PASTA_TEMP}/{youtube_id}.mp3"
             try:
-                print(f"\nBaixando {youtube_id} (filtro anterior: {decisao})...\n")
+                print(f"\nBaixando {youtube_id}\n")
                 s3.download_file(BUCKET_AUDIOS, key, temp)
 
                 idioma, confianca = detectar_idioma(temp, modelo_idioma)
@@ -87,6 +83,7 @@ def main():
                     resumo["musica" if idioma == IDIOMA_MUSICA else "idioma"] += 1
                     analisados += 1
                     print(f"{youtube_id}: não transcrito ({idioma})")
+                    print("-" * 92)
                     continue
 
                 duracao = obter_duracao_audio(temp)
