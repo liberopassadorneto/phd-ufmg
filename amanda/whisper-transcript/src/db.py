@@ -30,10 +30,8 @@ def videos_pendentes(conn):
             WHERE t.id IS NULL
               AND s.duration_seconds > 0
               AND s.language_prefilter_decision::text = 'KEEP'
-              AND s.has_query_in_metadata IS TRUE
               AND EXISTS (
-                  SELECT 1
-                  FROM phd_pipeline.extraction e
+                  SELECT 1 FROM phd_pipeline.extraction e
                   WHERE e.video_id = v.id
               )
               AND NOT EXISTS (
